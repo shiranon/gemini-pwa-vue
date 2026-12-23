@@ -5,10 +5,9 @@
     :default-open="false"
   >
     <SettingToggle
-      :model-value="localSettings.enableThoughtTranslation"
+      v-model="settings.enableThoughtTranslation"
       label="思考プロセス翻訳"
       description="日本語翻訳を有効化"
-      @update:model-value="updateSetting('enableThoughtTranslation', $event)"
     />
 
     <SettingItem
@@ -16,18 +15,11 @@
       label="翻訳プロバイダ"
       description="Gemini または DeepL を選択"
     >
-      <Select
-        :model-value="localSettings.thoughtTranslationProvider"
-        @update:model-value="updateSetting('thoughtTranslationProvider', $event as 'gemini' | 'deepl')"
-      >
-        <SelectTrigger>
-          <SelectValue placeholder="翻訳プロバイダを選択" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="gemini">Gemini</SelectItem>
-          <SelectItem value="deepl">DeepL</SelectItem>
-        </SelectContent>
-      </Select>
+      <OptionSelect
+        v-model="settings.thoughtTranslationProvider"
+        placeholder="翻訳プロバイダを選択"
+        :options="PROVIDER_OPTIONS"
+      />
     </SettingItem>
 
     <SettingItem
@@ -35,36 +27,23 @@
       label="翻訳用モデル"
       description="思考プロセス翻訳に使用するモデル"
     >
-      <Select
-        :model-value="localSettings.thoughtTranslationModel"
-        @update:model-value="updateSetting('thoughtTranslationModel', $event as string)"
-      >
-        <SelectTrigger>
-          <SelectValue placeholder="翻訳用モデルを選択" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem
-            v-for="option in modelOptions"
-            :key="option.value"
-            :value="option.value"
-          >
-            {{ option.label }}
-          </SelectItem>
-        </SelectContent>
-      </Select>
+      <OptionSelect
+        v-model="settings.thoughtTranslationModel"
+        placeholder="翻訳用モデルを選択"
+        :options="modelOptions"
+      />
     </SettingItem>
 
     <SettingItem
-      v-if="localSettings.enableThoughtTranslation && localSettings.thoughtTranslationProvider === 'deepl'"
+      v-if="settings.enableThoughtTranslation && settings.thoughtTranslationProvider === 'deepl'"
       name="deeplApiKey"
       label="DeepL APIキー"
       description="DeepLのAPIキーを入力"
     >
       <Input
-        :model-value="localSettings.deeplApiKey"
+        v-model="settings.deeplApiKey"
         type="password"
         placeholder="DEEPL-..."
-        @update:model-value="(value: string | number) => emit('update-setting', 'deeplApiKey', String(value))"
       />
     </SettingItem>
   </SettingSection>
@@ -72,27 +51,19 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { AppSettings } from '~/types/settings'
-import SettingSection from '~/components/molecules/page-setting/SettingSection.vue'
 import SettingItem from '~/components/molecules/page-setting/SettingItem.vue'
+import SettingSection from '~/components/molecules/page-setting/SettingSection.vue'
+import OptionSelect from '~/components/molecules/page-setting/OptionSelect.vue'
 import SettingToggle from '~/components/molecules/page-setting/SettingToggle.vue'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/components/ui/select'
 import { Input } from '~/components/ui/input'
 import { useGeminiModelOptions } from '~/composables/useGeminiModelOptions'
+import { useSettingsDraft } from '~/composables/useSettingsDraft'
 
-export interface ThoughtTranslationSettingsSectionProps {
-  localSettings: AppSettings
-}
+const PROVIDER_OPTIONS = [
+  { value: 'gemini', label: 'Gemini' },
+  { value: 'deepl', label: 'DeepL' },
+] as const
 
-const props = defineProps<ThoughtTranslationSettingsSectionProps>()
-
-const emit = defineEmits<{
-  'update-setting': [key: keyof AppSettings, value: AppSettings[keyof AppSettings]]
-}>()
-
-const { modelOptions } = useGeminiModelOptions(computed(() => props.localSettings.apiKey))
-
-const updateSetting = (key: keyof AppSettings, value: AppSettings[keyof AppSettings]) => {
-  emit('update-setting', key, value)
-}
+const { settings } = useSettingsDraft()
+const { modelOptions } = useGeminiModelOptions(computed(() => settings.value.apiKey))
 </script>

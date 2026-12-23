@@ -2,15 +2,15 @@
   <div class="space-y-4">
     <div
       class="flex items-start justify-end"
-      :style="containerStyle"
+      :class="{ 'gap-3': avatarSettings.avatarEnabled }"
     >
       <div
-        class="message-bubble relative ml-2 border shadow-sm"
-        :style="userBubbleStyle"
+        class="relative ml-2 transform-[translateZ(0)] border wrap-break-word hyphens-auto shadow-sm"
+        :style="getBubbleStyle(appearance, appearance.userBubbleColor, 0.45)"
       >
         <div
-          class="text-foreground"
-          :style="messageContentStyle"
+          class="text-foreground leading-[1.6]"
+          :style="{ fontSize: `${appearance.messageFontSize}px` }"
         >
           こんにちは！
         </div>
@@ -31,7 +31,7 @@
 
     <div
       class="flex items-start"
-      :style="containerStyle"
+      :class="{ 'gap-3': avatarSettings.avatarEnabled }"
     >
       <Avatar
         v-if="avatarSettings.avatarEnabled"
@@ -46,12 +46,12 @@
         <AvatarFallback>AI</AvatarFallback>
       </Avatar>
       <div
-        class="message-bubble relative mr-2 border shadow-sm"
-        :style="assistantBubbleStyle"
+        class="relative mr-2 transform-[translateZ(0)] border wrap-break-word hyphens-auto shadow-sm"
+        :style="getBubbleStyle(appearance, appearance.assistantBubbleColor, 0.35)"
       >
         <div
-          class="text-foreground"
-          :style="messageContentStyle"
+          class="text-foreground leading-[1.6]"
+          :style="{ fontSize: `${appearance.messageFontSize}px` }"
         >
           こんにちは！
           <br />
@@ -65,76 +65,16 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Avatar, AvatarImage, AvatarFallback } from '~/components/ui/avatar'
-import type { AvatarSettings } from '~/types/settings'
+import { getBubbleStyle } from '~/lib/appearance'
 import { useSettingsStore } from '~/stores/settings'
-import { hexToRgba } from '~/lib/color'
-import { storeToRefs } from 'pinia'
+import type { AvatarSettings } from '~/types/settings'
 
-interface Props {
+const props = defineProps<{
   avatarSettings: AvatarSettings
-}
-
-const props = defineProps<Props>()
+}>()
 
 const settingsStore = useSettingsStore()
-const { messageAppearanceSettings } = storeToRefs(settingsStore)
-
-const containerStyle = computed(() => {
-  if (!props.avatarSettings.avatarEnabled) {
-    return {}
-  }
-
-  return {
-    '--avatar-size': `${props.avatarSettings.avatarSize}px`,
-    gap: '12px',
-  }
-})
-
-const avatarStyle = computed(() => {
-  return {
-    width: `${props.avatarSettings.avatarSize}px`,
-    height: `${props.avatarSettings.avatarSize}px`,
-  }
-})
-
-const userBubbleStyle = computed(() => {
-  const appearance = messageAppearanceSettings.value
-  const baseColor = appearance.userBubbleColor
-  return {
-    fontFamily: appearance.fontFamily || 'var(--message-font-family)',
-    backgroundColor: hexToRgba(baseColor, appearance.opacity),
-    borderRadius: `${appearance.bubbleRadius}px`,
-    padding: `${appearance.bubblePaddingY}px ${appearance.bubblePaddingX}px`,
-    borderColor: hexToRgba(baseColor, 0.45),
-    color: 'var(--foreground)',
-  } as Record<string, string>
-})
-
-const assistantBubbleStyle = computed(() => {
-  const appearance = messageAppearanceSettings.value
-  const baseColor = appearance.assistantBubbleColor
-  return {
-    fontFamily: appearance.fontFamily || 'var(--message-font-family)',
-    backgroundColor: hexToRgba(baseColor, appearance.opacity),
-    borderRadius: `${appearance.bubbleRadius}px`,
-    padding: `${appearance.bubblePaddingY}px ${appearance.bubblePaddingX}px`,
-    borderColor: hexToRgba(baseColor, 0.35),
-    color: 'var(--foreground)',
-  } as Record<string, string>
-})
-
-const messageContentStyle = computed(() => ({
-  fontSize: `${messageAppearanceSettings.value.messageFontSize}px`,
-  lineHeight: 1.6,
-}))
+/** バブルの見た目は、保存済みの設定で表示する */
+const appearance = computed(() => settingsStore.messageAppearanceSettings)
+const avatarStyle = computed(() => ({ width: `${props.avatarSettings.avatarSize}px`, height: `${props.avatarSettings.avatarSize}px` }))
 </script>
-
-<style scoped>
-.message-bubble {
-  word-wrap: break-word;
-  overflow-wrap: break-word;
-  hyphens: auto;
-  transform: translateZ(0);
-  transition: all 0.2s ease;
-}
-</style>

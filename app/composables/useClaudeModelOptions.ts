@@ -1,18 +1,6 @@
-import { onMounted, ref, watch, type Ref } from 'vue'
-import type { ModelOption } from '~/composables/useGeminiModelOptions'
+import type { Ref } from 'vue'
+import { toModelOptions, useModelOptions } from '~/composables/useModelOptions'
 import { listClaudeModels } from '~/lib/chat-providers/claudeModels'
 
-/** Claudeモデルの候補を<Select>用の配列として提供する。APIキーが変わるたびに取得し直す */
-export function useClaudeModelOptions(apiKey: Ref<string>): { modelOptions: Ref<ModelOption[]> } {
-  const modelOptions = ref<ModelOption[]>([])
-
-  const fetchModels = async () => {
-    const models = await listClaudeModels(apiKey.value)
-    modelOptions.value = models.map((model) => ({ value: model, label: model }))
-  }
-
-  watch(apiKey, fetchModels)
-  onMounted(fetchModels)
-
-  return { modelOptions }
-}
+/** Claudeモデルの選択肢。APIキーがない場合や取得できない場合は、固定の一覧になる */
+export const useClaudeModelOptions = (apiKey: Ref<string>) => useModelOptions({ source: apiKey, load: async (key) => toModelOptions(await listClaudeModels(key)), loadsWhenEmpty: true })

@@ -14,7 +14,6 @@ app/function-calling/
 ├── validation.ts            # バリデーション用ユーティリティ
 ├── random.ts                # ランダム生成ユーティリティ
 ├── selection.ts             # 関数選択ロジック
-├── defaults.ts              # デフォルト設定
 └── functions/               # 個別関数の実装
     ├── datetime.ts          # 日時取得
     ├── rollDice.ts          # ダイスロール

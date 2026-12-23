@@ -1,101 +1,191 @@
 <template>
-  <div>
-    <ProfileCard
-      :profiles="profiles"
-      :model-value="selectedProfileId"
-      @update:model-value="handleProfileChange"
-      @edit="handleEditProfile"
-      @create="handleCreateProfile"
-      @delete="handleDeleteProfile"
-      @reset="handleResetProfile"
-      @export="handleExportProfile"
-      @import="handleImportProfile"
-      @update-profile-image="handleUpdateProfileImage"
+  <div class="border-border/70 bg-card text-card-foreground flex flex-col gap-5 rounded-2xl border px-4 py-5 shadow-sm md:px-6">
+    <div class="flex flex-col items-start gap-5">
+      <div class="flex flex-1 items-start justify-start gap-4">
+        <div class="flex flex-col items-center gap-2">
+          <div
+            class="bg-muted/60 text-muted-foreground border-border/60 group relative flex h-16 w-16 cursor-pointer items-center justify-center overflow-hidden rounded-full border"
+            @click="uploadImage"
+          >
+            <img
+              v-if="activeProfile?.settings.profileImage"
+              :src="activeProfile.settings.profileImage"
+              :alt="activeProfile.name"
+              class="h-full w-full object-cover"
+            />
+            <Icon
+              v-else
+              icon="material-symbols:account-circle"
+              class="h-9 w-9"
+            />
+            <div class="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">
+              <Icon
+                icon="material-symbols:camera-alt"
+                class="h-5 w-5 text-white"
+              />
+            </div>
+          </div>
+        </div>
+        <div class="flex-1 items-start justify-start">
+          <p class="text-muted-foreground/80 text-xs">設定プロファイル</p>
+          <div class="flex items-start gap-2">
+            <p class="text-foreground hidden text-lg font-semibold sm:block">
+              {{ truncateText(activeProfile?.name ?? '', PROFILE_NAME_MAX_LENGTH) }}
+            </p>
+            <p class="text-foreground block text-lg font-semibold sm:hidden">
+              {{ activeProfile?.name ?? '新規プロファイル' }}
+            </p>
+            <span
+              v-if="activeProfile?.isDefault"
+              class="bg-primary/10 text-foreground/80 mt-0.5 rounded-full px-2 py-0.5 text-[10px]"
+            >
+              デフォルト
+            </span>
+            <Button
+              type="button"
+              class="text-muted-foreground hover:text-foreground hover:bg-muted/70 disabled:text-muted-foreground/40 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white transition disabled:cursor-not-allowed"
+              :disabled="activeProfile?.isDefault"
+              @click="dialogMode = 'edit'"
+            >
+              <Icon
+                icon="material-symbols:edit"
+                class="h-4 w-4"
+              />
+            </Button>
+          </div>
+          <p
+            v-if="activeProfile?.settings.modelName"
+            class="text-muted-foreground mt-1 text-xs"
+          >
+            {{ activeProfile.settings.modelName }}
+          </p>
+          <p
+            v-else
+            class="text-muted-foreground mt-1 text-xs"
+          >
+            プロファイルを選択するか新規保存してください
+          </p>
+          <p
+            v-if="activeProfile?.description"
+            class="text-muted-foreground/80 mt-1 text-[11px]"
+          >
+            {{ activeProfile.description }}
+          </p>
+        </div>
+        <Button
+          v-if="activeProfile?.settings.profileImage"
+          variant="outline"
+          size="sm"
+          class="h-7 px-2 text-xs"
+          @click="removeImage"
+        >
+          画像を削除
+        </Button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <Button
+        variant="secondary"
+        class="flex h-12 items-center justify-center gap-2 rounded-xl"
+        @click="dialogMode = 'create'"
+      >
+        <Icon
+          icon="material-symbols:person-add"
+          class="h-5 w-5"
+        />
+        新規保存
+      </Button>
+
+      <Button
+        variant="secondary"
+        class="flex h-12 items-center justify-center gap-2 rounded-xl"
+        :disabled="!activeProfile || activeProfile.isDefault"
+        @click="deleteProfile"
+      >
+        <Icon
+          icon="material-symbols:person-remove"
+          class="h-5 w-5"
+        />
+        削除
+      </Button>
+
+      <Button
+        variant="secondary"
+        class="flex h-12 items-center justify-center gap-2 rounded-xl"
+        :disabled="!activeProfile"
+        @click="exportProfile"
+      >
+        <Icon
+          icon="material-symbols:upload"
+          class="h-5 w-5"
+        />
+        出力
+      </Button>
+
+      <Button
+        variant="secondary"
+        class="flex h-12 items-center justify-center gap-2 rounded-xl"
+        @click="importProfile"
+      >
+        <Icon
+          icon="material-symbols:download"
+          class="h-5 w-5"
+        />
+        取込
+      </Button>
+      <Button
+        variant="secondary"
+        class="flex h-12 items-center justify-center gap-2 rounded-xl"
+        :disabled="!activeProfile"
+        @click="resetToDefaults"
+      >
+        <Icon
+          icon="material-symbols:refresh"
+          class="h-5 w-5"
+        />
+        リセット
+      </Button>
+    </div>
+
+    <ProfileDialog
+      v-model="dialogMode"
+      :profile="activeProfile"
+      @save="saveDialog"
     />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
-import ProfileCard from '~/components/molecules/page-setting/ProfileCard.vue'
-import type { SettingsProfile } from '~/types/settings'
+import { computed, ref, watch } from 'vue'
+import { Icon } from '@iconify/vue'
+import ProfileDialog from '~/components/molecules/page-setting/ProfileDialog.vue'
+import { Button } from '~/components/ui/button'
+import { useProfileActions } from '~/composables/useProfileActions'
+import { useSettingsDraft } from '~/composables/useSettingsDraft'
+import { PROFILE_NAME_MAX_LENGTH } from '~/constants/constants'
+import { truncateText } from '~/lib/format'
+import { getValidProfileId } from '~/lib/profileUtils'
+import { useSettingsProfilesStore } from '~/stores/settingsProfiles'
 
-const props = defineProps<{
-  profiles: SettingsProfile[]
-  activeProfileId: string | null
-}>()
+const profilesStore = useSettingsProfilesStore()
+const { selectProfile } = useSettingsDraft()
+const { saveProfile, deleteProfile, resetToDefaults, exportProfile, importProfile, uploadImage, removeImage } = useProfileActions()
 
-const emit = defineEmits<{
-  select: [profileId: string]
-  create: []
-  edit: [profileId: string]
-  delete: [profileId: string]
-  reset: [profileId: string]
-  export: [profileId: string]
-  import: []
-  'update-profile-image': [profileId: string, imageUrl: string | null]
-}>()
+const activeProfile = computed(() => profilesStore.activeProfile)
+/** 開いているダイアログ。null なら閉じている */
+const dialogMode = ref<'create' | 'edit' | null>(null)
 
-const selectedProfileId = ref<string | null>(props.activeProfileId ?? null)
+const saveDialog = async (input: Parameters<typeof saveProfile>[1]) => {
+  if (dialogMode.value) await saveProfile(dialogMode.value, input)
+}
 
+// 削除などで使用中のプロファイルがなくなったら、残りから選び直す
 watch(
-  () => props.activeProfileId,
-  (value) => {
-    selectedProfileId.value = value ?? null
+  () => profilesStore.sortedProfiles,
+  async (profiles) => {
+    const nextId = activeProfile.value ? null : getValidProfileId(profiles, null)
+    if (nextId) await selectProfile(nextId)
   }
 )
-
-watch(
-  () => props.profiles,
-  (profiles) => {
-    if (!profiles?.length) {
-      selectedProfileId.value = null
-      return
-    }
-    const hasCurrent = profiles.some((profile) => profile.id === selectedProfileId.value)
-    if (!hasCurrent) {
-      const hasActive = profiles.some((profile) => profile.id === props.activeProfileId)
-      selectedProfileId.value = hasActive ? props.activeProfileId : null
-    }
-  }
-)
-
-const handleProfileChange = (profileId: string | null) => {
-  if (!profileId) {
-    selectedProfileId.value = null
-    return
-  }
-  if (selectedProfileId.value !== profileId) {
-    selectedProfileId.value = profileId
-  }
-  emit('select', profileId)
-}
-
-const handleCreateProfile = () => {
-  emit('create')
-}
-
-const handleEditProfile = (profileId: string) => {
-  emit('edit', profileId)
-}
-
-const handleDeleteProfile = (profileId: string) => {
-  emit('delete', profileId)
-}
-
-const handleResetProfile = (profileId: string) => {
-  emit('reset', profileId)
-}
-
-const handleExportProfile = (profileId: string) => {
-  emit('export', profileId)
-}
-
-const handleImportProfile = () => {
-  emit('import')
-}
-
-const handleUpdateProfileImage = (profileId: string, imageUrl: string | null) => {
-  emit('update-profile-image', profileId, imageUrl)
-}
 </script>

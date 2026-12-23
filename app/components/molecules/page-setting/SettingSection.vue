@@ -1,6 +1,9 @@
 <template>
   <div class="border-border bg-card text-card-foreground rounded-xl border p-6 shadow-sm">
-    <div :class="['flex items-start gap-4', isOpen ? 'mb-6' : 'mb-0']">
+    <div
+      class="flex items-start gap-4"
+      :class="isOpen ? 'mb-6' : 'mb-0'"
+    >
       <Button
         type="button"
         variant="ghost"
@@ -39,25 +42,27 @@
 
 <script setup lang="ts">
 import { ChevronDown } from 'lucide-vue-next'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { Button } from '~/components/ui/button'
 
-export interface SettingSectionProps {
+interface Props {
   title: string
   description?: string
   singleColumn?: boolean
   defaultOpen?: boolean
 }
 
-const props = withDefaults(defineProps<SettingSectionProps>(), {
+const props = withDefaults(defineProps<Props>(), {
   description: undefined,
   singleColumn: false,
   defaultOpen: true,
 })
 
-const isOpen = ref(props.defaultOpen)
+/** 利用者が開閉するまでは defaultOpen に従う */
+const chosen = ref<boolean>()
+const isOpen = computed(() => chosen.value ?? props.defaultOpen)
 
 const toggleSection = () => {
-  isOpen.value = !isOpen.value
+  chosen.value = !isOpen.value
 }
 </script>

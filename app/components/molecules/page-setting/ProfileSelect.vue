@@ -131,7 +131,7 @@ import { computed } from 'vue'
 import type { AcceptableValue } from 'reka-ui'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '~/components/ui/select'
 import type { SettingsProfile } from '~/types/settings'
-import { findProfileById, isValidProfileId } from '~/lib/profileUtils'
+import { findProfileById } from '~/lib/profileUtils'
 
 export interface ProfileSelectProps {
   /** プロファイル一覧 */
@@ -161,17 +161,6 @@ const selectedProfile = computed(() => {
 })
 
 const handleProfileChange = (value: AcceptableValue) => {
-  if (value === null || value === undefined) {
-    emit('update:selectedProfileId', null)
-    return
-  }
-
-  const profileId = typeof value === 'string' || typeof value === 'number' ? String(value) : ''
-  if (!isValidProfileId(profileId)) {
-    emit('update:selectedProfileId', null)
-    return
-  }
-
-  emit('update:selectedProfileId', profileId)
+  emit('update:selectedProfileId', typeof value === 'string' ? value : null)
 }
 </script>
