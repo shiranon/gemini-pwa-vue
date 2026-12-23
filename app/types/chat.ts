@@ -57,23 +57,6 @@ export type Message = UserMessage | AssistantMessage | SystemMessage
 // Function Calling関連型
 // ============================================================================
 
-export interface FunctionDefinition {
-  name: string
-  description: string
-  parameters: {
-    type: 'object'
-    properties: Record<
-      string,
-      {
-        type: string
-        description: string
-        enum?: string[]
-      }
-    >
-    required?: string[]
-  }
-}
-
 // ============================================================================
 // 検索・引用関連型
 // ============================================================================
@@ -84,13 +67,6 @@ export interface Citation {
   title: string
   snippet: string
   confidence?: number
-}
-
-export interface SearchResult {
-  title: string
-  link: string
-  snippet: string
-  displayLink: string
 }
 
 // ============================================================================
@@ -110,16 +86,6 @@ export interface ChatSession {
   persistentMemory: PersistentMemory
   createdAt: number
   updatedAt: number
-  isArchived?: boolean
-  isFavorite?: boolean
-}
-
-export interface ChatHistoryMeta {
-  id: string
-  title: string
-  createdAt: number
-  updatedAt: number
-  messageCount: number
   isArchived?: boolean
   isFavorite?: boolean
 }
@@ -150,22 +116,11 @@ export interface ChatMessage {
   content: string
   timestamp: number
   error?: boolean
-  streaming?: boolean
   thoughts?: string
   translatedThoughts?: string
   functionCalls?: FunctionCall[]
   functionResults?: FunctionCallResult[]
-  isStreamingComplete?: boolean
   attachments?: AttachedFile[]
-}
-
-export interface MessageBubbleOptions {
-  showTimestamp?: boolean
-  allowEdit?: boolean
-  allowDelete?: boolean
-  allowRetry?: boolean
-  onEdit?: (message: ChatMessage) => void
-  onDelete?: (message: ChatMessage) => void
 }
 
 export interface BaseGeminiApiSettings {
@@ -216,11 +171,6 @@ export type GeminiPart =
   | { functionCall: { name: string; args?: Record<string, unknown> } }
   | { functionResponse: { name: string; response: unknown } }
   | { inlineData: { mimeType: string; data: string } }
-
-export interface GeminiMessage {
-  role: string
-  parts: GeminiPart[]
-}
 
 // ============================================================================
 // Claude API関連型
@@ -293,27 +243,6 @@ export interface OllamaApiSettings {
 // ============================================================================
 // UI状態関連型
 // ============================================================================
-
-export interface ChatInputState {
-  text: string
-  attachments: AttachedFile[]
-  isSending: boolean
-  isFocused: boolean
-}
-
-export interface MessageDisplayState {
-  visibleMessages: Message[]
-  streamingMessage?: Partial<AssistantMessage>
-  streamingState: StreamingState
-  error?: ApiError
-}
-
-export interface ChatState {
-  currentSession: ChatSession | null
-  input: ChatInputState
-  display: MessageDisplayState
-  isEditingSystemPrompt: boolean
-}
 
 // ============================================================================
 // データベース関連のクエリ型（composables/useDatabase.ts用）
