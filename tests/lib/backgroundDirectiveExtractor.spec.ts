@@ -18,17 +18,14 @@ describe('findBackgroundDirective', () => {
     expect(findBackgroundDirective('- 項目 (!BG: background/屋外/森)')).toEqual(expected)
   })
 
-  it('同じ段落に複数ある場合は最後のものを使う', () => {
-    expect(findBackgroundDirective('(!BG: background/屋外/森) から (!BG: background/屋内/城)')?.imageName).toBe('城')
-  })
-
-  it('段落が分かれている場合は最初の段落のものを使う', () => {
-    expect(findBackgroundDirective('(!BG: background/屋外/森)\n\n(!BG: background/屋内/城)')?.imageName).toBe('森')
-    expect(findBackgroundDirective('- (!BG: background/屋外/森)\n- (!BG: background/屋内/城)')?.imageName).toBe('森')
-  })
-
-  it('強調の中のものは、同じ段落の地の文より優先する', () => {
-    expect(findBackgroundDirective('**(!BG: background/屋外/森)** と (!BG: background/屋内/城)')?.imageName).toBe('森')
+  it.each([
+    ['同じ段落', '(!BG: background/屋外/森) から (!BG: background/屋内/城)'],
+    ['別の段落', '(!BG: background/屋外/森)\n\n(!BG: background/屋内/城)'],
+    ['別の項目', '- (!BG: background/屋外/森)\n- (!BG: background/屋内/城)'],
+    ['強調の後', '**(!BG: background/屋外/森)** と (!BG: background/屋内/城)'],
+    ['強調の中', '(!BG: background/屋外/森) と **(!BG: background/屋内/城)**'],
+  ])('複数ある場合は、最後に書かれたものを使う: %s', (_name, content) => {
+    expect(findBackgroundDirective(content)?.imageName).toBe('城')
   })
 
   it('入れ子が深すぎる場合は探さない', () => {

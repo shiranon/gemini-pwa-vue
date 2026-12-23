@@ -8,10 +8,12 @@ const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp']
 const TEXT_APPLICATION_TYPES = ['application/json', 'application/xml']
 const PREVIEW_LENGTH = 30
 
-const isText = (type: string) => type.startsWith('text/') || TEXT_APPLICATION_TYPES.includes(type)
+export const isText = (type: string) => type.startsWith('text/') || TEXT_APPLICATION_TYPES.includes(type)
+
+export const isImage = (type: string) => type.startsWith('image/')
 
 export const getAttachmentIcon = ({ type }: AttachedFile): string => {
-  if (type.startsWith('image/')) return 'mdi:file-image-outline'
+  if (isImage(type)) return 'mdi:file-image-outline'
   if (type === 'application/pdf') return 'mdi:file-pdf-box'
   return isText(type) ? 'mdi:file-document-outline' : 'mdi:file-outline'
 }

@@ -168,7 +168,19 @@ describe('最適化ありのアップロード', () => {
     Object.assign(browser, { width, height })
     await optimizedUpload().uploadImage(png())
     expect(compress).toHaveBeenCalledTimes(times)
-    if (times > 0) expect(compress.mock.calls[0]?.[1]).toEqual({ maxWidthOrHeight: 100, useWebWorker: true })
+    if (times > 0) expect(compress.mock.calls[0]?.[1]).toEqual({ maxWidthOrHeight: 100, initialQuality: 1, useWebWorker: true })
+  })
+
+  it('WebP に変換しない場合は、設定した圧縮品質を使い、小さくなったときだけ置き換える', async () => {
+    settings.enableWebPConversion = false
+    const jpeg = () => png(100, 'a.jpg', 'image/jpeg')
+
+    compress.mockResolvedValueOnce(png(10, 'a.jpg', 'image/jpeg'))
+    expect((await optimizedUpload().uploadImage(jpeg()))?.size).toBe(10)
+    expect(compress.mock.calls[0]?.[1]).toEqual({ initialQuality: 0.8, useWebWorker: true })
+
+    compress.mockResolvedValueOnce(png(200, 'a.jpg', 'image/jpeg'))
+    expect((await optimizedUpload().uploadImage(jpeg()))?.size).toBe(100)
   })
 
   it('10MBを超える場合は追加で圧縮する', async () => {

@@ -23,6 +23,9 @@ const RETRIABLE_CLIENT_ERRORS = new Set([REQUEST_TIMEOUT, CONFLICT, TOO_MANY_REQ
 
 const NON_RETRIABLE_PATTERN = /invalid argument|invalid api key|permission|unauthorized|authentication failed|\bformat\b|quota|billing|subscription|model not found|api key not found/i
 
+/** 同じ内容を送り直しても必ず失敗するエラーのコード。ストリームの途中では、HTTPのステータスではなくコードで届く */
+const NON_RETRIABLE_CODE = /^(?:invalid_|image_|empty_image|unsupported_|bio_|misalignment_|data_residency_|insufficient_quota|context_length_exceeded)/
+
 /** エラーと、その原因をたどる */
 const errorChain = (error: unknown): unknown[] => {
   const chain: unknown[] = []
@@ -53,10 +56,10 @@ const findMessage = (error: unknown): string => {
   return quoted ? String(JSON.parse(quoted)) : message
 }
 
-const isRetriable = (status: number | undefined, message: string): boolean => {
+const isRetriable = (status: number | undefined, code: string, message: string): boolean => {
   const isClientError = status !== undefined && status >= 400 && status < 500
   if (isClientError && !RETRIABLE_CLIENT_ERRORS.has(status)) return false
-  return !NON_RETRIABLE_PATTERN.test(message)
+  return !NON_RETRIABLE_CODE.test(code) && !NON_RETRIABLE_PATTERN.test(message)
 }
 
 const describe = (message: string, label: string | undefined): string => {
@@ -84,11 +87,12 @@ export const toApiError = (error: unknown, label?: string): ApiError => {
   if (error instanceof ReplyError) return { code: error.code, message, retirable: error.isRetriable }
 
   const status = findStatus(error)
+  const code = findCode(error, status)
   const description = describe(message, label)
   return {
-    code: findCode(error, status),
+    code,
     message: description,
-    retirable: isRetriable(status, message),
+    retirable: isRetriable(status, code, message),
     ...(description !== message && { details: message }),
   }
 }

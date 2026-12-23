@@ -105,7 +105,7 @@
         </p>
 
         <p
-          v-if="!settings.geminiEnableFunctionCalling"
+          v-if="!profile.geminiEnableFunctionCalling"
           class="text-muted-foreground text-xs"
         >
           Function Callingを有効化すると、選択したツールのみがGeminiへ公開されます。
@@ -128,7 +128,7 @@ const MODES = [
   { value: 'none', label: 'NONE', description: '関数を呼び出しません。' },
 ]
 
-const { settings, profile } = useSettingsDraft()
+const { profile } = useSettingsDraft()
 
 const enabledFunctionTools = computed({
   get: () => profile.value.enabledFunctionTools,

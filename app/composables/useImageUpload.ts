@@ -31,6 +31,7 @@ export function useImageUpload(maxSize = DEFAULT_MAX_SIZE) {
       return await optimizeImage(file, {
         maxWidth: settings.maxImageWidth,
         maxHeight: settings.maxImageHeight,
+        compressionQuality: settings.compressionQuality,
         enableWebP: settings.enableWebPConversion,
         webpQuality: settings.webpQuality,
       })

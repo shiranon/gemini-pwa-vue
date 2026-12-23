@@ -186,6 +186,11 @@ describe('OpenAIからの返事の終わり方', () => {
     expect(await findError(createRequest({ streamingOutput: false }))).toEqual({ code: 'server_error', message: 'something broke', retirable: true })
   })
 
+  it.each(['invalid_prompt', 'image_too_large', 'unsupported_image_media_type'])('送り直しても直らない失敗は、再送の対象にしない: %s', async (code) => {
+    respondWith('response.failed', { status: 'failed', error: { code, message: 'rejected' }, output: [] })
+    expect(await findError(createRequest())).toEqual({ code, message: 'rejected', retirable: false })
+  })
+
   it('ストリームの途中でエラーが届いたら、エラーにする', async () => {
     mockFetch(() => sseResponse([...textEvents.openai(['途中']).slice(0, 2), { type: 'error', code: 'rate_limit_exceeded', message: 'Rate limit reached', param: null }]))
 

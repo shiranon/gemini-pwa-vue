@@ -30,6 +30,8 @@ export const buildChatExportData = (chat: ChatSession) => ({
   createdAt: chat.createdAt,
   updatedAt: chat.updatedAt,
   isArchived: chat.isArchived ?? false,
+  systemPrompt: chat.systemPrompt,
+  persistentMemory: chat.persistentMemory,
 })
 
 export const buildChatsExportData = (chats: ChatSession[]) => ({

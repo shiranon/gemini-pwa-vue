@@ -95,7 +95,7 @@ describe.each(PROVIDERS)('%s: チャットの送受信', (provider) => {
     expect(chat.currentError).toBeNull()
     // 失敗した返事は送らず、質問の添付ファイルは送り直す
     expect(JSON.stringify(requests[0]?.body)).not.toContain('途中')
-    expect(JSON.stringify(requests[0]?.body).includes('QUJD')).toBe(provider !== 'ollama')
+    expect(JSON.stringify(requests[0]?.body)).toContain('QUJD')
   })
 
   it('自動再送がオンなら、待ってから送り直して成功させる', async () => {
@@ -133,8 +133,7 @@ describe.each(PROVIDERS)('%s: チャットの送受信', (provider) => {
 
     await api.sendChatMessage({ content: '質問', attachments: [attachment] })
 
-    // Ollamaは添付ファイルに対応していない
-    expect(JSON.stringify(requests[0]?.body).includes('QUJD')).toBe(provider !== 'ollama')
+    expect(JSON.stringify(requests[0]?.body)).toContain('QUJD')
   })
 
   it('中断したら、受信済みの文章を残して保存し、自動再送もしない', async () => {

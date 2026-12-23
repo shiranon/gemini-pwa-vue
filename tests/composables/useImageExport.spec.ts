@@ -86,6 +86,13 @@ describe('useImageExport', () => {
     expect(await zip?.file('アリス/制服/笑顔.png')?.async('string')).toBe('a')
   })
 
+  it('同じ名前になる画像も、上書きせずにすべて書き出す', async () => {
+    images = [image('a', { expression: '笑顔' }), image('b', { expression: '笑顔?' }), image('c', { expression: ' 笑顔' })]
+    const { zip, files } = await exportImages({ includeMetadata: false })
+    expect(files).toEqual(['アリス/制服/笑顔.png', 'アリス/制服/笑顔 (2).png', 'アリス/制服/笑顔 (3).png'])
+    expect(await zip?.file('アリス/制服/笑顔 (2).png')?.async('string')).toBe('b')
+  })
+
   it('フラット構造では1つのファイル名につなげる', async () => {
     const { files } = await exportImages({ folderStructure: 'flat', includeMetadata: false })
     expect(files).toEqual(['アリス_制服_笑顔.png', 'ボブ_弟_黒_スーツ_にらむ.jpeg'])

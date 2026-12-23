@@ -3,9 +3,11 @@
  */
 
 import { OpenAI } from 'openai'
-import type { ChatCompletionChunk, ChatCompletionCreateParams, ChatCompletionMessageParam } from 'openai/resources/chat/completions'
+import type { ChatCompletionChunk, ChatCompletionContentPart, ChatCompletionCreateParams, ChatCompletionMessageParam } from 'openai/resources/chat/completions'
+import { ReplyError } from '~/lib/chat/apiError'
+import { decodeBase64Text, isImage, isText } from '~/lib/chat/attachment'
 import { parseToolArguments, toToolDefinitions, toToolPayload } from '~/lib/chat/toolSchema'
-import type { ChatMessage } from '~/types/chat'
+import type { AttachedFile, ChatMessage } from '~/types/chat'
 import type { ChatProvider, ChatRequest, ReplyChunk, ToolMode } from '~/types/chat-provider'
 import type { FunctionCall } from '~/types/function-calling'
 
@@ -37,11 +39,22 @@ const toAssistantParams = (message: ChatMessage, messageIndex: number): ChatComp
   ]
 }
 
+const toFileContent = ({ name, type, data }: AttachedFile): ChatCompletionContentPart => {
+  if (isImage(type)) return { type: 'image_url', image_url: { url: `data:${type};base64,${data}` } }
+  if (isText(type)) return { type: 'text', text: decodeBase64Text(data) }
+  throw new ReplyError('UNSUPPORTED_ATTACHMENT', `Ollamaには画像とテキスト以外のファイルを送れません: ${name}`, false)
+}
+
+const toUserParams = ({ content, attachments = [] }: ChatMessage): ChatCompletionMessageParam => {
+  if (attachments.length === 0) return { role: 'user', content }
+  return { role: 'user', content: [...(content.trim() ? [{ type: 'text' as const, text: content }] : []), ...attachments.map(toFileContent)] }
+}
+
 const toMessageParams = ({ messages, systemPrompt }: ChatRequest): ChatCompletionMessageParam[] => [
   ...(systemPrompt ? [{ role: 'system' as const, content: systemPrompt }] : []),
   ...messages.flatMap((message, index): ChatCompletionMessageParam[] => {
     if (message.role === 'assistant') return toAssistantParams(message, index)
-    return message.role === 'user' ? [{ role: 'user', content: message.content }] : []
+    return message.role === 'user' ? [toUserParams(message)] : []
   }),
 ]
 

@@ -71,6 +71,29 @@ describe('Ollamaへの送信内容', () => {
   })
 })
 
+describe('Ollamaへの添付ファイル', () => {
+  const file = (name: string, type: string, data: string) => ({ id: name, name, type, size: 1, data, createdAt: 1 })
+  const ask = (...attachments: ReturnType<typeof file>[]) => createRequest({}, { messages: [{ role: 'user', content: '質問', timestamp: 1, attachments }] })
+
+  it('画像はそのまま、テキストは中身を本文として送る', async () => {
+    const { messages } = await send(ask(file('a.png', 'image/png', 'QUJD'), file('b.md', 'text/markdown', btoa('# memo'))))
+    expect(messages).toEqual([
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: '質問' },
+          { type: 'image_url', image_url: { url: 'data:image/png;base64,QUJD' } },
+          { type: 'text', text: '# memo' },
+        ],
+      },
+    ])
+  })
+
+  it('送れない種類のファイルは、黙って捨てずに知らせる', () => {
+    expect(() => ollamaProvider.startConversation(ask(file('c.pdf', 'application/pdf', 'QUJD')))).toThrow('c.pdf')
+  })
+})
+
 describe('Ollamaからの返事', () => {
   it('分割して届いた関数の引数をつなげる。id がなければ補う', async () => {
     const toChunk = (part: JsonObject) => ({ id: 'c', object: 'chat.completion.chunk', choices: [{ index: 0, delta: { tool_calls: [{ index: 0, ...part }] }, finish_reason: null }] })

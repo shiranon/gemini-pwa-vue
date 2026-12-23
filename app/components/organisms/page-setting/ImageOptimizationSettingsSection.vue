@@ -36,7 +36,7 @@
 
       <SettingBlock
         title="圧縮品質"
-        description="画像の圧縮品質を設定します（高いほど画質が良く、ファイルサイズが大きくなります）"
+        description="WebPに変換しない場合の圧縮品質を設定します（高いほど画質が良く、ファイルサイズが大きくなります）"
       >
         <PercentSlider
           v-model="settings.compressionQuality"

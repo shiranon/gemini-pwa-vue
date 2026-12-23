@@ -62,6 +62,8 @@ describe('history.ts', () => {
         createdAt: mockChatSession.createdAt,
         updatedAt: mockChatSession.updatedAt,
         isArchived: false,
+        systemPrompt: mockChatSession.systemPrompt,
+        persistentMemory: mockChatSession.persistentMemory,
       })
     })
 
@@ -352,6 +354,8 @@ describe('history.ts', () => {
       const [chat] = parseImportData(JSON.parse(JSON.stringify(buildChatExportData({ ...mockChatSession, messages }))))
       expect(chat).toMatchObject({
         title: mockChatSession.title,
+        systemPrompt: mockChatSession.systemPrompt,
+        persistentMemory: mockChatSession.persistentMemory,
         messages: [{ ...messages[0], id: 'mocked-uuid', attachments: [{ name: 'a.txt', data: 'YQ==' }] } as Message, { ...messages[1], id: 'mocked-uuid' } as Message],
       })
     })
