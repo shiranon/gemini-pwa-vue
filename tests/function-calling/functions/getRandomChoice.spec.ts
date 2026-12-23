@@ -1,5 +1,5 @@
 import { Type } from '@google/genai'
-import { beforeEach, describe, expect, it } from 'bun:test'
+import { beforeEach, describe, expect, it, spyOn } from 'bun:test'
 import { fail } from 'node:assert'
 import type { FunctionCallArgs, FunctionExecutionContext } from '~/types/function-calling'
 import { getRandomChoice, getRandomChoiceDeclaration } from '~/function-calling/functions/getRandomChoice'
@@ -267,23 +267,17 @@ describe('getRandomChoice', () => {
       expect(uniqueResults.size).toBeGreaterThanOrEqual(30)
     })
 
-    it('複数個選択した場合、それぞれがランダム', async () => {
-      const args: FunctionCallArgs = {
-        choiceList: Array.from({ length: 50 }, (_, i) => `item${i}`),
-        choiceCount: 10,
-      }
+    it('複数個選択した場合、1つごとに乱数を引き、重複も許可する', async () => {
+      const randomValues = [0, 0.5, 0.99, 0.5]
+      const random = spyOn(Math, 'random').mockImplementation(() => randomValues.shift() ?? 0)
 
-      const result = await getRandomChoice(args, mockContext)
+      try {
+        const result = await getRandomChoice({ choiceList: ['a', 'b', 'c', 'd'], choiceCount: 4 }, mockContext)
 
-      if ('success' in result) {
-        expect(result.success).toBe(true)
-        expect(result.results).toHaveLength(10)
-
-        // 50個から10個選ぶので、少なくとも大部分は異なるはず
-        const uniqueResults = new Set(result.results)
-        expect(uniqueResults.size).toBeGreaterThanOrEqual(7)
-      } else {
-        fail('Expected success result but got error result')
+        expect(result).toEqual({ success: true, results: ['a', 'c', 'd', 'c'] })
+        expect(random).toHaveBeenCalledTimes(4)
+      } finally {
+        random.mockRestore()
       }
     })
   })
