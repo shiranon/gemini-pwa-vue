@@ -1,6 +1,5 @@
 import { useFunctionCalling } from '~/composables/useFunctionCalling'
 import { generateMessageId } from '~/lib/ids'
-import { logger } from '~/lib/logger'
 import type { ChatSession } from '~/types/chat'
 import type { ChatRequestSettings, ChatTools } from '~/types/chat-provider'
 import type { FunctionCall, FunctionCallResult } from '~/types/function-calling'
@@ -17,15 +16,10 @@ export const useChatTools = () => {
   }
 
   const runCall = async (call: FunctionCall, session: ChatSession): Promise<FunctionCallResult> => {
-    try {
-      const result = await executeFunction(call, { messageId: generateMessageId(), timestamp: Date.now(), persistentMemory: session.persistentMemory })
-      // 途中で別のチャットへ切り替わっても、呼び出し元のチャットに記録する
-      if (result.context?.persistentMemory) Object.assign(session, { persistentMemory: result.context.persistentMemory })
-      return result
-    } catch (error) {
-      logger.error('関数の実行に失敗しました', { component: 'useChatTools', functionName: call.name }, error)
-      return { name: call.name, args: call.args, result: null, error: error instanceof Error ? error.message : String(error) }
-    }
+    const result = await executeFunction(call, { messageId: generateMessageId(), timestamp: Date.now(), persistentMemory: session.persistentMemory })
+    // 途中で別のチャットへ切り替わっても、呼び出し元のチャットに記録する
+    if (result.context?.persistentMemory) Object.assign(session, { persistentMemory: result.context.persistentMemory })
+    return result
   }
 
   const createChatTools = (settings: ChatRequestSettings, session: ChatSession): ChatTools | undefined => {
