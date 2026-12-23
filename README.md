@@ -9,7 +9,7 @@
 
 ## 使い方
 ### ローカルで使用する場合  
-[Node](https://nodejs.org/ja/download) をインストール(node22 推奨)  
+[Node](https://nodejs.org/ja/download) をインストール(22.22.3 以上の node22 推奨)  
 [Bun](https://bun.com/docs/installation) をインストール (Bun推奨 yarn or npm可)  
 
 ```bash
