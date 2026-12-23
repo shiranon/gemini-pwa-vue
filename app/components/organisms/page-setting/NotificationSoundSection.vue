@@ -129,7 +129,7 @@ const uploadSound = async () => {
 }
 
 const deleteSound = async (id: string) => {
-  if (!(await showConfirm('この通知音を削除しますか？', '通知音の削除'))) return
+  if (!(await showConfirm({ message: 'この通知音を削除しますか？', title: '通知音の削除' }))) return
   try {
     await deleteNotificationSound(id)
     await loadSounds()

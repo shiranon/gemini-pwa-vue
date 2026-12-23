@@ -43,14 +43,14 @@ export const useProfileActions = () => {
 
   const deleteProfile = async () => {
     const profile = profilesStore.activeProfile
-    if (!profile || !(await showConfirm('このプロファイルを削除してもよろしいですか？', 'プロファイルの削除'))) return
+    if (!profile || !(await showConfirm({ message: 'このプロファイルを削除してもよろしいですか？', title: 'プロファイルの削除' }))) return
     await profilesStore.deleteProfile(profile.id)
   }
 
   const resetToDefaults = async () => {
     const profile = profilesStore.activeProfile
     if (!profile) return
-    const isConfirmed = await showConfirm(`「${profile.name}」の設定をデフォルト値にリセットしてもよろしいですか？ この操作は取り消せません。`, 'プロファイル設定のリセット')
+    const isConfirmed = await showConfirm({ message: `「${profile.name}」の設定をデフォルト値にリセットしてもよろしいですか？ この操作は取り消せません。`, title: 'プロファイル設定のリセット' })
     if (!isConfirmed) return
     try {
       await resetProfile()
@@ -91,7 +91,7 @@ export const useProfileActions = () => {
 
   const removeImage = async () => {
     const profile = profilesStore.activeProfile
-    if (profile && (await showConfirm('プロフィール画像を削除しますか？'))) await profilesStore.updateProfileImage(profile.id, null)
+    if (profile && (await showConfirm({ message: 'プロフィール画像を削除しますか？' }))) await profilesStore.updateProfileImage(profile.id, null)
   }
 
   return { saveProfile, deleteProfile, resetToDefaults, exportProfile, importProfile, uploadImage, removeImage }

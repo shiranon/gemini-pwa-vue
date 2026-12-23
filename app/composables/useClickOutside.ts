@@ -12,7 +12,7 @@ interface HTMLElementWithClickOutside extends HTMLElement {
 export const vClickOutside = {
   mounted(el: HTMLElementWithClickOutside, binding: { value: () => void }) {
     el.clickOutsideEvent = (event: Event) => {
-      if (!(el === event.target || el.contains(event.target as Node))) {
+      if (!(el === event.target || (event.target instanceof Node && el.contains(event.target)))) {
         binding.value()
       }
     }

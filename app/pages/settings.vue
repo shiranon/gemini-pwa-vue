@@ -42,17 +42,15 @@
     </Form>
 
     <AlertDialog
-      v-model="isAlertOpen"
+      v-model="alert.isOpen"
       :title="alert.title"
       :message="alert.message"
     />
 
     <ConfirmDialog
-      v-model="isConfirmOpen"
-      :title="confirmation.title"
-      :message="confirmation.message"
-      @confirm="answerConfirm(true)"
-      @cancel="answerConfirm(false)"
+      v-model="confirmation.isOpen"
+      v-bind="confirmation.options"
+      @confirm="confirmation.isConfirmed = true"
     />
   </div>
 </template>
@@ -84,7 +82,7 @@ import { provideSettingsDraft } from '~/composables/useSettingsDraft'
 import { settingsFormSchema } from '~/lib/validation'
 import { useSettingsStore } from '~/stores/settings'
 
-const { alert, isAlertOpen, confirmation, isConfirmOpen, answerConfirm, ...dialogs } = provideSettingsDialogs()
+const { alert, confirmation, ...dialogs } = provideSettingsDialogs()
 const { settings, profile, saveSettings } = provideSettingsDraft(dialogs)
 const settingsStore = useSettingsStore()
 const formSchema = toTypedSchema(settingsFormSchema)

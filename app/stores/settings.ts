@@ -1,9 +1,10 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch, watchEffect, type Ref } from 'vue'
 import { useFunctionCalling } from '~/composables/useFunctionCalling'
-import { applyAppearanceVariables, registerUploadedFont, toMessageAppearance } from '~/lib/appearance'
+import { applyAppearanceVariables, toMessageAppearance } from '~/lib/appearance'
 import { loadSettings as loadSettingsFromDB, saveSettings as saveSettingsToDB } from '~/lib/database'
-import { applyTheme, getThemePreset } from '~/lib/theme'
+import { loadPresetFont, registerUploadedFont } from '~/lib/fonts'
+import { applyTheme, getThemeBubbleColors, getThemePreset } from '~/lib/theme'
 import type { AppSettings } from '~/types/settings'
 import { DEFAULT_SETTINGS } from '~/types/settings'
 
@@ -18,18 +19,13 @@ const createSettingsState = (base: Partial<AppSettings> = {}): AppSettings => {
   return { ...merged, enabledFunctionTools: toToolNames(merged.enabledFunctionTools) }
 }
 
-const getThemeColors = (presetId: string) => {
-  const { userBubbleColor, assistantBubbleColor } = getThemePreset(presetId)
-  return { userBubbleColor, assistantBubbleColor }
-}
-
 const IMAGE_JUSTIFY_VALUES: readonly string[] = ['start', 'center', 'end']
 
 /** 以前のバージョンで保存された見た目の設定を、今の形式に直す */
 const migrateLegacyAppearance = (stored: AppSettings): AppSettings => {
   const migrated: AppSettings = {
     ...stored,
-    ...getThemeColors(stored.themePreset),
+    ...getThemeBubbleColors(stored.themePreset),
     themePreset: getThemePreset(stored.themePreset).id,
     messageImageJustify: IMAGE_JUSTIFY_VALUES.includes(stored.messageImageJustify) ? stored.messageImageJustify : DEFAULT_SETTINGS.messageImageJustify,
   }
@@ -44,7 +40,7 @@ const syncAppearance = (settings: Ref<AppSettings>) => {
   watch(
     () => settings.value.themePreset,
     (preset) => {
-      Object.assign(settings.value, getThemeColors(preset))
+      Object.assign(settings.value, getThemeBubbleColors(preset))
       applyTheme(preset)
     },
     { immediate: true }
@@ -130,6 +126,7 @@ export const useSettingsStore = defineStore(
       if (!import.meta.client) return
       // 設定画面で試しただけの未保存のテーマが残らないよう、値が変わらない場合も反映し直す
       applyTheme(settings.value.themePreset)
+      loadPresetFont(settings.value.selectedPreset)
       if (settings.value.uploadedFont) registerUploadedFont(settings.value.uploadedFont)
     }
 

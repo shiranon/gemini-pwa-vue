@@ -21,7 +21,7 @@ mock.module('~/composables/useNavigation', () => ({ useNavigation: () => ({ navi
 
 /** ダウンロードされたファイル。内容はJSONにした後のもの */
 export const downloads: { name: string; data: unknown }[] = []
-mock.module('~/lib/file', () => ({ downloadJson: (data: unknown, name: string) => downloads.push({ name, data: JSON.parse(JSON.stringify(data)) }) }))
+mock.module('~/lib/file', () => ({ readAsDataUrl: mock(), downloadJson: (data: unknown, name: string) => downloads.push({ name, data: JSON.parse(JSON.stringify(data)) }) }))
 
 export const { db } = await import('../../app/lib/db/schema')
 export const { useSettingsStore } = await import('../../app/stores/settings')

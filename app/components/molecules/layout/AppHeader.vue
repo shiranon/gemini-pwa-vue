@@ -19,48 +19,36 @@
           />
         </Button>
       </div>
-      <DesktopNavigation
-        :current-page="currentPage"
-        @navigate="navigateTo"
-      />
+      <DesktopNavigation />
 
       <Button
         variant="ghost"
         size="sm"
         class="md:hidden"
-        @click="toggleMobileMenu"
+        @click="isMobileMenuOpen = !isMobileMenuOpen"
       >
         <Icon
-          :icon="showMobileMenu ? 'material-symbols:close' : 'material-symbols:menu'"
+          :icon="isMobileMenuOpen ? 'material-symbols:close' : 'material-symbols:menu'"
           class="h-6 w-6"
         />
       </Button>
     </div>
 
-    <MobileNavigation
-      :current-page="currentPage"
-      :is-visible="showMobileMenu"
-      @navigate="navigateFromMobileMenu"
-    />
+    <MobileNavigation v-model="isMobileMenuOpen" />
   </header>
 </template>
 
 <script setup lang="ts">
+import { ref } from 'vue'
 import { Icon } from '@iconify/vue'
 import Button from '~/components/ui/button/Button.vue'
 import AppLogo from '~/components/molecules/AppLogo.vue'
 import DesktopNavigation from '~/components/molecules/DesktopNavigation.vue'
 import MobileNavigation from '~/components/molecules/MobileNavigation.vue'
-import { useHistoryManagement } from '~/composables/useHistoryManagement'
-import { useMobileMenu } from '~/composables/useMobileMenu'
+import { useOpenChat } from '~/composables/useOpenChat'
 import { useNavigation } from '~/composables/useNavigation'
 
-const { currentPage, pageTitle, navigateTo } = useNavigation()
-const { showMobileMenu, toggleMobileMenu, closeMobileMenu } = useMobileMenu()
-const { createNewChat } = useHistoryManagement()
-
-const navigateFromMobileMenu = (page: string) => {
-  navigateTo(page)
-  closeMobileMenu()
-}
+const { currentPage, pageTitle } = useNavigation()
+const isMobileMenuOpen = ref(false)
+const { createNewChat } = useOpenChat()
 </script>

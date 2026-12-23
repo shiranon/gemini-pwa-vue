@@ -1,29 +1,7 @@
-/**
- * 一貫したID生成ユーティリティ
- * 形式: `${prefix}_${timestamp}_${random}`
- */
-const randomToken = (): string => {
-  return Math.random().toString(36).slice(2, 9)
-}
+/** `種類_日時_乱数` の形式のID */
+const createIdGenerator = (prefix: string) => (): string => `${prefix}_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`
 
-const generateId = (prefix: string): string => {
-  return `${prefix}_${Date.now()}_${randomToken()}`
-}
-
-const generateChatId = (): string => {
-  return generateId('chat')
-}
-
-const generateMessageId = (): string => {
-  return generateId('msg')
-}
-
-const generateFileId = (): string => {
-  return generateId('file')
-}
-
-const generateSoundId = (): string => {
-  return generateId('sound')
-}
-
-export { generateChatId, generateMessageId, generateFileId, generateSoundId }
+export const generateChatId = createIdGenerator('chat')
+export const generateMessageId = createIdGenerator('msg')
+export const generateFileId = createIdGenerator('file')
+export const generateSoundId = createIdGenerator('sound')

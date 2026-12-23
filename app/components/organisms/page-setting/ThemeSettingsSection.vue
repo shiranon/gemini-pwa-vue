@@ -59,8 +59,7 @@ const { settings } = useSettingsDraft()
 const selectPreset = (value: AcceptableValue) => {
   const preset = presetOptions.find((option) => option.value === value)?.value
   if (!preset) return
-  const colors = getThemeBubbleColors(preset)
-  Object.assign(settings.value, { themePreset: preset, userBubbleColor: colors.user, assistantBubbleColor: colors.assistant })
+  Object.assign(settings.value, { themePreset: preset, ...getThemeBubbleColors(preset) })
   applyTheme(preset)
 }
 </script>

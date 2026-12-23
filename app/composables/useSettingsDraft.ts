@@ -27,7 +27,7 @@ const createSettingsDraft = ({ showAlert, showConfirm }: ReturnType<typeof useSe
   }
 
   const resetToDefaults = async () => {
-    if (!(await showConfirm('すべての設定がデフォルト値に戻ります。この操作は取り消せません。', '設定をリセットしますか？'))) return
+    if (!(await showConfirm({ message: 'すべての設定がデフォルト値に戻ります。この操作は取り消せません。', title: '設定をリセットしますか？' }))) return
     try {
       settingsStore.resetToDefaults()
       // テーマに合わせてバブルの色が変わるのを待ってから保存する

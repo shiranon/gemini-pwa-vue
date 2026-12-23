@@ -27,10 +27,9 @@
       label="翻訳用モデル"
       description="思考プロセス翻訳に使用するモデル"
     >
-      <OptionSelect
+      <GeminiModelSelect
         v-model="settings.thoughtTranslationModel"
         placeholder="翻訳用モデルを選択"
-        :options="modelOptions"
       />
     </SettingItem>
 
@@ -50,13 +49,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
 import SettingItem from '~/components/molecules/page-setting/SettingItem.vue'
 import SettingSection from '~/components/molecules/page-setting/SettingSection.vue'
+import GeminiModelSelect from '~/components/molecules/page-setting/GeminiModelSelect.vue'
 import OptionSelect from '~/components/molecules/page-setting/OptionSelect.vue'
 import SettingToggle from '~/components/molecules/page-setting/SettingToggle.vue'
 import { Input } from '~/components/ui/input'
-import { useGeminiModelOptions } from '~/composables/useGeminiModelOptions'
 import { useSettingsDraft } from '~/composables/useSettingsDraft'
 
 const PROVIDER_OPTIONS = [
@@ -65,5 +63,4 @@ const PROVIDER_OPTIONS = [
 ] as const
 
 const { settings } = useSettingsDraft()
-const { modelOptions } = useGeminiModelOptions(computed(() => settings.value.apiKey))
 </script>

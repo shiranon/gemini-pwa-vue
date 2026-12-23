@@ -11,8 +11,8 @@ mock.module('vue-router', () => ({
   useRoute: () => route,
   useRouter: () => ({ push }),
 }))
-mock.module('~/composables/useHistoryManagement', () => ({
-  useHistoryManagement: () => ({ createNewChat }),
+mock.module('~/composables/useOpenChat', () => ({
+  useOpenChat: () => ({ createNewChat }),
 }))
 
 const { useNavigation } = await import('~/composables/useNavigation')
@@ -43,9 +43,9 @@ describe('AppHeader', () => {
     ['settings', '設定'],
     ['data', 'データ管理'],
     ['image', '画像管理'],
-  ])('%s ページでは見出しを「%s」にし、チャットだけに新規チャットボタンを出す', async (page, title) => {
+  ] as const)('%s ページでは見出しを「%s」にし、チャットだけに新規チャットボタンを出す', async (page, title) => {
     const { root, hasIcon } = mountHeader()
-    useNavigation().navigateTo(page)
+    await useNavigation().navigateTo(page)
     await nextTick()
     expect(root.findAll((node) => node.tag === 'h1').map((node) => node.text.trim())).toEqual([title])
     expect(hasIcon('material-symbols:add')).toBe(page === 'chat')

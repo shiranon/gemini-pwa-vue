@@ -52,7 +52,7 @@ const themePresets: ThemePreset[] = [
   },
 ]
 
-export function getThemePreset(id: ThemePresetId | string | undefined): ThemePreset {
+export function getThemePreset(id: string | undefined): ThemePreset {
   const fallback = themePresets[0]
   if (!fallback) {
     throw new Error('No theme presets configured')
@@ -81,10 +81,7 @@ export function getThemePresetOptions() {
   }))
 }
 
-export function getThemeBubbleColors(presetId: ThemePresetId | string | undefined) {
+export function getThemeBubbleColors(presetId: string | undefined) {
   const preset = getThemePreset(presetId)
-  return {
-    user: preset.userBubbleColor,
-    assistant: preset.assistantBubbleColor,
-  }
+  return { userBubbleColor: preset.userBubbleColor, assistantBubbleColor: preset.assistantBubbleColor }
 }

@@ -9,6 +9,7 @@ import { formatFileSize } from '~/lib/format'
 import { buildChatsExportData } from '~/lib/history'
 import { logger } from '~/lib/logger'
 import { useSettingsStore } from '~/stores/settings'
+import { useSettingsProfilesStore } from '~/stores/settingsProfiles'
 import type { DatabaseStats } from '~/types/database'
 
 const MAX_CHATS = 10000
@@ -18,12 +19,15 @@ const today = () => new Date().toISOString().slice(0, 10)
 /** バックアップの内容を、今のデータに取り込む */
 const useBackupImport = () => {
   const settingsStore = useSettingsStore()
+  const profilesStore = useSettingsProfilesStore()
   const { discardOpenChat } = useOpenChat()
 
   const importSettings = async (settings: NonNullable<Backup['settings']>, result: ImportResult) => {
     try {
       settingsStore.importSettings(settings)
       await settingsStore.saveSettings()
+      // モデルなどはプロファイルごとに保存されているため、使用中のプロファイルにも反映する
+      if (profilesStore.activeProfile) await profilesStore.updateProfile(profilesStore.activeProfile.id, { settings: settingsStore.settings })
       result.imported.settings = true
     } catch (error) {
       result.errors.push(`設定のインポートに失敗しました: ${getErrorMessage(error)}`)

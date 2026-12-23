@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, spyOn } from 'bun:test'
 import { createPinia, setActivePinia } from 'pinia'
 import persistedState from 'pinia-plugin-persistedstate'
 import { createApp, nextTick } from 'vue'
-import { exportFullData } from '~/lib/backup'
+import { buildBackup } from '~/lib/backup'
 import { logger } from '~/lib/logger'
 import { useSettingsStore } from '~/stores/settings'
 import { useSettingsProfilesStore } from '~/stores/settingsProfiles'
@@ -175,14 +175,26 @@ describe('保存済みのプロファイルの読み込み', () => {
 describe('プロファイルの読み込みに失敗した場合', () => {
   it('仮のデフォルトで動かし、保存済みのプロファイルを上書きしない', async () => {
     await storeProfile('p1', PROFILE_DATA)
-    await tables.settingsProfiles.put({ id: 'p2', name: '壊れた記録', data: '{broken' })
     const consoleError = spyOn(console, 'error').mockImplementation(() => {})
+    const readProfiles = spyOn(tables.settingsProfiles, 'toArray').mockRejectedValueOnce(new Error('読み込み失敗'))
 
     const { profilesStore } = await load()
 
     expect(profilesStore.activeProfile?.name).toBe('デフォルト')
-    expect([...tables.settingsProfiles.rows.keys()]).toEqual(['p1', 'p2'])
+    expect([...tables.settingsProfiles.rows.keys()]).toEqual(['p1'])
+    readProfiles.mockRestore()
     consoleError.mockRestore()
+  })
+
+  it('1件だけ壊れている場合は、残りのプロファイルをそのまま使う', async () => {
+    await storeProfile('p1', PROFILE_DATA)
+    await storeActiveProfile('p1')
+    await tables.settingsProfiles.put({ id: 'p2', name: '壊れた記録', data: '{broken' })
+
+    const { profilesStore } = await load()
+
+    expect(profilesStore.profiles.map(({ id }) => id)).toEqual(['p1', 'p2'])
+    expect(profilesStore.activeProfile?.settings as unknown).toEqual(PROFILE_DATA)
   })
 })
 
@@ -262,7 +274,7 @@ describe('APIキーの扱い', () => {
   it('バックアップに含まれない', async () => {
     const { settingsStore } = await setup()
 
-    const backup = JSON.stringify((await exportFullData()).data.settings)
+    const backup = JSON.stringify(buildBackup([], settingsStore.exportSettings(), { totalChats: 0, totalMessages: 0 }))
 
     for (const secret of Object.values(SECRETS)) expect(backup).not.toContain(secret)
     expect(settingsStore.settings).toMatchObject(SECRETS)

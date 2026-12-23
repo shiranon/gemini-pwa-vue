@@ -56,13 +56,3 @@ export const applyAppearanceVariables = (settings: AppSettings) => {
   }
   for (const [name, value] of Object.entries(variables)) document.documentElement.style.setProperty(name, value)
 }
-
-/** 保存されているアップロード済みフォントを使えるようにする */
-export const registerUploadedFont = ({ name, dataUrl }: { name: string; dataUrl: string }) => {
-  const styleId = `uploaded-font-${name}`
-  if (!name || !dataUrl || document.getElementById(styleId)) return
-  const style = document.createElement('style')
-  style.id = styleId
-  style.textContent = `@font-face { font-family: "${name}"; src: url("${dataUrl}"); font-display: swap; }`
-  document.head.appendChild(style)
-}

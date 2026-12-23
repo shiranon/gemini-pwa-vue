@@ -27,7 +27,7 @@
       </SelectTrigger>
       <SelectContent>
         <SelectItem
-          v-for="preset in fontPresets"
+          v-for="preset in FONT_PRESETS"
           :key="preset.value"
           :value="preset.value"
         >
@@ -73,7 +73,7 @@ import { Input } from '~/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/components/ui/select'
 import { useSettingsDialogs } from '~/composables/useSettingsDialogs'
 import { useSettingsDraft } from '~/composables/useSettingsDraft'
-import { fontSettings } from '~/lib/fontSettings'
+import { FONT_PRESETS, loadPresetFont, readFontFile, registerUploadedFont, toFontStack } from '~/lib/fonts'
 
 const MAX_FONT_SIZE = 10 * 1024 * 1024
 
@@ -85,17 +85,16 @@ const MODES = [
 
 const { settings } = useSettingsDraft()
 const { showAlert } = useSettingsDialogs()
-const { fontPresets, applyPreset, applySystemFont, applyUploadedFont } = fontSettings()
 
-const selectPreset = async (value: AcceptableValue) => {
-  if (typeof value !== 'string') return
-  const fontFamily = await applyPreset(value)
-  if (fontFamily) Object.assign(settings.value, { selectedPreset: value, fontFamily })
+const selectPreset = (value: AcceptableValue) => {
+  const preset = FONT_PRESETS.find((candidate) => candidate.value === value)
+  if (!preset) return
+  loadPresetFont(preset.value)
+  Object.assign(settings.value, { selectedPreset: preset.value, fontFamily: preset.stack })
 }
 
 const applySystemFontName = () => {
-  const fontFamily = applySystemFont(settings.value.systemFontName)
-  if (fontFamily) settings.value.fontFamily = fontFamily
+  if (settings.value.systemFontName.trim()) settings.value.fontFamily = toFontStack(settings.value.systemFontName)
 }
 
 const uploadFont = async (event: Event) => {
@@ -110,8 +109,9 @@ const uploadFont = async (event: Event) => {
     return
   }
   try {
-    const { fontStack, fontData } = await applyUploadedFont(file)
-    Object.assign(settings.value, { fontFamily: fontStack, uploadedFont: fontData })
+    const uploadedFont = await readFontFile(file)
+    registerUploadedFont(uploadedFont)
+    Object.assign(settings.value, { fontFamily: toFontStack(uploadedFont.name), uploadedFont })
   } catch (error) {
     showAlert(error instanceof Error ? error.message : 'ファイルの読み込みに失敗しました')
   }

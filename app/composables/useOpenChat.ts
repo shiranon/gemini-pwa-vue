@@ -11,14 +11,14 @@ export const useOpenChat = () => {
   const chatStore = useChatStore()
   const { navigateTo } = useNavigation()
 
-  const createNewChat = () => {
+  const createNewChat = async () => {
     chatStore.createNewSession()
-    navigateTo('chat')
+    await navigateTo('chat')
   }
 
   const openChat = async (chatId: string) => {
     if (!(await chatStore.loadSession(chatId))) throw new Error('チャットが見つかりません')
-    navigateTo('chat')
+    await navigateTo('chat')
   }
 
   const isOpen = (chatIds: string[]) => chatStore.sessionId !== null && chatIds.includes(chatStore.sessionId)
