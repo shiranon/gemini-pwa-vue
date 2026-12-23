@@ -311,6 +311,10 @@ const testImportsSource = {
       ImportExpression(/** @type {any} */ node) {
         check(node.source)
       },
+      // tests/helpers/vueSfc.ts は、app からの相対パスで .vue を読み込む
+      "CallExpression[callee.name='loadComponent']"() {
+        importsSource = true
+      },
       'Program:exit'(node) {
         if (!importsSource) context.report({ node, loc: { line: 1, column: 0 }, messageId: 'missing' })
       },

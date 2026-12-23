@@ -102,3 +102,7 @@ describe('parseMarkdown', () => {
     expect(nodes).toHaveLength(5000)
   })
 })
+
+it('http://example.com へのリンクを相対リンクにしない', () => {
+  expect(parseMarkdown('[a](http://example.com/x)')).toMatchObject([{ children: [{ type: 'link', href: 'http://example.com/x' }] }])
+})

@@ -93,7 +93,7 @@ typedTester.run('no-secret-logging', plugin.rules['no-secret-logging'], {
 })
 
 tsTester.run('test-imports-source', plugin.rules['test-imports-source'], {
-  valid: ["import { sum } from '~/lib/calc'", "import { sum } from '../../app/lib/calc'", "const { sum } = await import('~/lib/calc')"],
+  valid: ["import { sum } from '~/lib/calc'", "import { sum } from '../../app/lib/calc'", "const { sum } = await import('~/lib/calc')", "const Child = await loadComponent('components/Child.vue')"],
   invalid: [
     { code: "import { expect } from 'bun:test'", errors: [{ messageId: 'missing' }] },
     { code: "import type { Chat } from '~/types/chat'", errors: [{ messageId: 'missing' }] },

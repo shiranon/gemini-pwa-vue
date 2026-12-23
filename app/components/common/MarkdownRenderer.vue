@@ -9,9 +9,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, createTextVNode, h, resolveComponent, type VNode } from 'vue'
+import { computed, createTextVNode, h, type VNode } from 'vue'
 import MarkdownImage from '~/components/common/MarkdownImage.vue'
 import CharacterImageRenderer from '~/components/common/CharacterImageRenderer.vue'
+import { highlight } from '~/lib/highlight'
 import { parseMarkdown } from '~/lib/markdown'
 import type { MarkdownBlockNode, MarkdownInlineNode } from '~/types/markdown'
 
@@ -46,6 +47,11 @@ const renderInlineNode = (node: MarkdownInlineNode, key: number): VNode => {
   }
 }
 
+const renderCode = ({ language, value }: Extract<MarkdownBlockNode, { type: 'code' }>, key?: number): VNode => {
+  const className = `prism-code language-${language}`
+  return h('pre', { key, class: className }, [h('code', { class: className, innerHTML: highlight(value, language) })])
+}
+
 const renderBlockNode = (node: MarkdownBlockNode, key?: number): VNode => {
   switch (node.type) {
     case 'paragraph':
@@ -53,7 +59,7 @@ const renderBlockNode = (node: MarkdownBlockNode, key?: number): VNode => {
     case 'heading':
       return h(`h${node.depth}`, { key }, node.children.map(renderInlineNode))
     case 'code':
-      return h(resolveComponent('Prism'), { key, class: 'prism-code', language: node.language }, { default: () => node.value })
+      return renderCode(node, key)
     case 'blockquote':
       return h('blockquote', { key }, node.children.map(renderBlockNode))
     case 'list':

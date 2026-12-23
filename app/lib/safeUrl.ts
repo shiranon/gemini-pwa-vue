@@ -1,4 +1,5 @@
-const PLACEHOLDER_ORIGIN = 'http://example.com'
+/** 相対URLを見分けるための、実在しないドメイン */
+const PLACEHOLDER_ORIGIN = 'https://relative.invalid'
 
 /**
  * AIが書いたリンク先・画像URLのうち、http(s) と相対URLだけを通す。

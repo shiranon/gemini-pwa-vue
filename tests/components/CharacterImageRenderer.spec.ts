@@ -5,11 +5,9 @@ const getCharacterImageByNames = mock(async (_character: string, _outfit: string
 mock.module('~/composables/useCharacterImages', () => ({
   useCharacterImages: () => ({ getCharacterImageByNames }),
 }))
-mock.module('#app', () => ({ defineNuxtPlugin: (setup: unknown) => setup }))
 
 const CharacterImageRenderer = await loadComponent('components/common/CharacterImageRenderer.vue')
 const MarkdownRenderer = await loadComponent('components/common/MarkdownRenderer.vue')
-const { default: installPrism } = await import('~/plugins/prism.client')
 
 const names = {
   characterName: 'アリス',
@@ -58,7 +56,7 @@ describe('CharacterImageRenderer', () => {
   })
 
   it('メッセージの編集で画像の指定が変わったら、新しい画像を読み込む', async () => {
-    const { root, props } = mount(MarkdownRenderer, { content: '![C-](:character/アリス/制服/笑顔 "image")' }, (vueApp) => Reflect.apply(installPrism, undefined, [{ vueApp }]))
+    const { root, props } = mount(MarkdownRenderer, { content: '![C-](:character/アリス/制服/笑顔 "image")' })
     await Bun.sleep(0)
     props.content = '![C-](:character/アリス/制服/怒り "image")'
     await Bun.sleep(0)

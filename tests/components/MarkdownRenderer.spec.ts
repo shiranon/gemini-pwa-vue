@@ -1,8 +1,7 @@
 import { describe, expect, it, mock } from 'bun:test'
-import { h } from 'vue'
-import { loadComponent, renderHtml } from '../helpers/vueSfc'
+import { h, nextTick } from 'vue'
+import { loadComponent, mount, renderHtml } from '../helpers/vueSfc'
 
-mock.module('#app', () => ({ defineNuxtPlugin: (setup: unknown) => setup }))
 mock.module('~/components/common/CharacterImageRenderer.vue', () => ({
   default: {
     inheritAttrs: false,
@@ -14,10 +13,9 @@ mock.module('~/components/common/CharacterImageRenderer.vue', () => ({
 }))
 
 const MarkdownRenderer = await loadComponent('components/common/MarkdownRenderer.vue')
-const { default: installPrism } = await import('~/plugins/prism.client')
 
 const render = async (content?: string) => {
-  const html = await renderHtml(MarkdownRenderer, { content }, (vueApp) => Reflect.apply(installPrism, undefined, [{ vueApp }]))
+  const html = await renderHtml(MarkdownRenderer, { content })
   return html.replace(/^<div class="markdown-body[^"]*">/, '').replace(/<\/div>$/, '')
 }
 
@@ -31,25 +29,30 @@ const cases: Array<[string, string, string]> = [
   [
     'コードブロック (js)',
     '```js\nconst a = "</code><script>" // c\n```',
-    '<pre class="prism-code language-js prism-code"><code class="prism-code language-js"><span class="token keyword">const</span> a <span class="token operator">=</span> <span class="token string">"&lt;/code>&lt;script>"</span> <span class="token comment">// c</span></code></pre>',
+    '<pre class="prism-code language-js"><code class="prism-code language-js"><span class="token keyword">const</span> a <span class="token operator">=</span> <span class="token string">"&lt;/code>&lt;script>"</span> <span class="token comment">// c</span></code></pre>',
   ],
   [
     'コードブロック (json)',
     '```json\n{"a": [1, true]}\n```',
-    '<pre class="prism-code language-json prism-code"><code class="prism-code language-json"><span class="token punctuation">{</span><span class="token property">"a"</span><span class="token operator">:</span> <span class="token punctuation">[</span><span class="token number">1</span><span class="token punctuation">,</span> <span class="token boolean">true</span><span class="token punctuation">]</span><span class="token punctuation">}</span></code></pre>',
+    '<pre class="prism-code language-json"><code class="prism-code language-json"><span class="token punctuation">{</span><span class="token property">"a"</span><span class="token operator">:</span> <span class="token punctuation">[</span><span class="token number">1</span><span class="token punctuation">,</span> <span class="token boolean">true</span><span class="token punctuation">]</span><span class="token punctuation">}</span></code></pre>',
   ],
   [
     'コードブロック (言語なし)',
     '```\n<img src=x onerror=alert(1)>\n```',
-    '<pre class="prism-code language-plaintext prism-code"><code class="prism-code language-plaintext">&lt;img src=x onerror=alert(1)></code></pre>',
+    '<pre class="prism-code language-plaintext"><code class="prism-code language-plaintext">&lt;img src=x onerror=alert(1)></code></pre>',
   ],
   [
     'コードブロック (html)',
     '```html\n<a title="&quot; onclick=1" href=\'x\'>&amp;</a>\n```',
-    '<pre class="prism-code language-html prism-code"><code class="prism-code language-html"><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>a</span> <span class="token attr-name">title</span><span class="token attr-value"><span class="token punctuation attr-equals">=</span><span class="token punctuation">"</span><span class="token entity named-entity" title="&quot;">&amp;quot;</span> onclick=1<span class="token punctuation">"</span></span> <span class="token attr-name">href</span><span class="token attr-value"><span class="token punctuation attr-equals">=</span><span class="token punctuation">\'</span>x<span class="token punctuation">\'</span></span><span class="token punctuation">></span></span><span class="token entity named-entity" title="&amp;">&amp;amp;</span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>a</span><span class="token punctuation">></span></span></code></pre>',
+    '<pre class="prism-code language-html"><code class="prism-code language-html"><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;</span>a</span> <span class="token attr-name">title</span><span class="token attr-value"><span class="token punctuation attr-equals">=</span><span class="token punctuation">"</span><span class="token entity named-entity" title="&quot;">&amp;quot;</span> onclick=1<span class="token punctuation">"</span></span> <span class="token attr-name">href</span><span class="token attr-value"><span class="token punctuation attr-equals">=</span><span class="token punctuation">\'</span>x<span class="token punctuation">\'</span></span><span class="token punctuation">></span></span><span class="token entity named-entity" title="&amp;">&amp;amp;</span><span class="token tag"><span class="token tag"><span class="token punctuation">&lt;/</span>a</span><span class="token punctuation">></span></span></code></pre>',
   ],
-  ['コードブロック (字下げ)', '    <i>x</i>\n    y', '<pre class="prism-code language-plaintext prism-code"><code class="prism-code language-plaintext">&lt;i>x&lt;/i>\ny</code></pre>'],
-  ['コードブロック (空)', '```js\n```', '<pre class="prism-code language-js prism-code"><code class="prism-code language-js"></code></pre>'],
+  ['コードブロック (字下げ)', '    <i>x</i>\n    y', '<pre class="prism-code language-plaintext"><code class="prism-code language-plaintext">&lt;i>x&lt;/i>\ny</code></pre>'],
+  [
+    'コードブロック (色分けに対応していない言語)',
+    '```rust\nfn main() { "<b>" }\n```\n\n```extend\nx\n```',
+    '<pre class="prism-code language-rust"><code class="prism-code language-rust">fn main() { "&lt;b>" }</code></pre><pre class="prism-code language-extend"><code class="prism-code language-extend">x</code></pre>',
+  ],
+  ['コードブロック (空)', '```js\n```', '<pre class="prism-code language-js"><code class="prism-code language-js"></code></pre>'],
   ['表', '| a | b |\n|---|:-:|\n| <b> | `2` |\n\nafter', '<p>| a | b |\n|---|:-:|\n| &lt;b&gt; | `2` |</p><p>after</p>'],
   [
     '入れ子のリスト',
@@ -97,7 +100,7 @@ const cases: Array<[string, string, string]> = [
   [
     'プロトコル相対のリンク',
     '[a](//evil.example.org/x) [b](/\\\\evil.example.org) [c](\\\\\\\\evil.example.org) [d](https:evil.example.org)',
-    '<p><a href="http://evil.example.org/x" target="_blank" rel="noopener noreferrer">a</a> <a href="http://evil.example.org/" target="_blank" rel="noopener noreferrer">b</a> <a href="http://evil.example.org/" target="_blank" rel="noopener noreferrer">c</a> <a href="https://evil.example.org/" target="_blank" rel="noopener noreferrer">d</a></p>',
+    '<p><a href="https://evil.example.org/x" target="_blank" rel="noopener noreferrer">a</a> <a href="https://evil.example.org/" target="_blank" rel="noopener noreferrer">b</a> <a href="https://evil.example.org/" target="_blank" rel="noopener noreferrer">c</a> <a href="/evil.example.org" target="_blank" rel="noopener noreferrer">d</a></p>',
   ],
   ['参照リンクの危険な定義', '[a][1] ![b][1]\n\n[1]: javascript:alert(1)', '<p>a </p><p>[1]: javascript:alert(1)</p>'],
   [
@@ -150,7 +153,7 @@ const cases: Array<[string, string, string]> = [
   [
     '空白を含む名前とタイトルのキャラクター画像',
     '![C-](:character/Alice Smith/School Wear/smile "image")',
-    '<p><character-image characterName="Alice Smith" outfitName="School Wear" expression="smile &quot;image&quot;" alt="C-"></character-image></p>',
+    '<p><character-image characterName="Alice Smith" outfitName="School Wear" expression="smile" alt="C-"></character-image></p>',
   ],
   [
     '括弧と余分な区切りを含むキャラクター画像',
@@ -173,24 +176,24 @@ const cases: Array<[string, string, string]> = [
     'a (!BG :background/森/夜) b (!BG:background/ 城 / 昼 ) c',
     '<p>a <span class="text-muted-foreground text-sm">[背景: 森/夜]</span> b <span class="text-muted-foreground text-sm">[背景: 城/昼]</span> c</p>',
   ],
-  ['文より先の背景の指定', '(!BG: background/森/夜) 森に着いた', '<p> 森に着いた<span class="text-muted-foreground text-sm">[背景: 森/夜]</span></p>'],
+  ['文より先の背景の指定', '(!BG: background/森/夜) 森に着いた', '<p><span class="text-muted-foreground text-sm">[背景: 森/夜]</span> 森に着いた</p>'],
   [
     '背景の指定とキャラクター画像',
     '(!BG: background/森/夜) ![C-](:character/A B/C/D) と **(!BG: background/城/昼)**',
-    '<p> <character-image characterName="A B" outfitName="C" expression="D" alt="C-"></character-image> と <span class="text-muted-foreground text-sm">[背景: 森/夜]</span><strong><span class="text-muted-foreground text-sm">[背景: 城/昼]</span></strong></p>',
+    '<p><span class="text-muted-foreground text-sm">[背景: 森/夜]</span> <character-image characterName="A B" outfitName="C" expression="D" alt="C-"></character-image> と <strong><span class="text-muted-foreground text-sm">[背景: 城/昼]</span></strong></p>',
   ],
   [
     '形式の誤った背景の指定',
     'a (!BG: background/森) (!BG: background/ /夜) (!BG background/森/夜) (!bg: background/森/夜) (!BG: background//夜)',
     '<p>a <span class="text-muted-foreground text-sm">[背景: 森) (!BG: background//夜]</span> (!BG background/森/夜) (!bg: background/森/夜) (!BG: background//夜)</p>',
   ],
-  ['有効な指定と誤った指定の混在', 'x (!BG: background/ /夜) y (!BG: background/森/夜) z', '<p>x <span class="text-muted-foreground text-sm">[背景: 森/夜]</span> y  z</p>'],
+  ['有効な指定と誤った指定の混在', 'x (!BG: background/ /夜) y (!BG: background/森/夜) z', '<p>x  y <span class="text-muted-foreground text-sm">[背景: 森/夜]</span> z</p>'],
   ['HTMLを含む背景の指定', '(!BG: background/<b>/x)', '<p>(!BG: background/&lt;b&gt;/x)</p>'],
   ['書きかけの強調・リンク', '**bold [link](https://example.org/a', '<p>**bold [link](<a href="https://example.org/a" target="_blank" rel="noopener noreferrer">https://example.org/a</a></p>'],
   [
     '書きかけのコードブロック',
     'a\n```js\nconst a = `x',
-    '<p>a</p><pre class="prism-code language-js prism-code"><code class="prism-code language-js"><span class="token keyword">const</span> a <span class="token operator">=</span> `x</code></pre>',
+    '<p>a</p><pre class="prism-code language-js"><code class="prism-code language-js"><span class="token keyword">const</span> a <span class="token operator">=</span> `x</code></pre>',
   ],
   ['書きかけのキャラクター画像', '![C-](:character/アリス/制', '<p>![C-](:character/アリス/制</p>'],
   ['書きかけの背景の指定', 'a (!BG: background/森/', '<p>a (!BG: background/森/</p>'],
@@ -212,5 +215,12 @@ describe('MarkdownRenderer', () => {
     const html = await renderHtml(MarkdownRenderer, { content: '- a' })
     expect(html).toContain('[&amp;&gt;ol]:list-decimal')
     expect(html).toContain('[&amp;&gt;ul]:list-disc')
+  })
+
+  it('受信中に伸びたコードブロックの続きを表示する', async () => {
+    const { root, props } = mount(MarkdownRenderer, { content: '```js\nfirst' })
+    props.content = '```js\nfirst\nsecond\n```'
+    await nextTick()
+    expect(root.findAll((node) => node.tag === 'code')[0]?.props.innerHTML).toBe('first\nsecond')
   })
 })
