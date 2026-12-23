@@ -1,4 +1,5 @@
 import { createRecordBase } from '~/lib/db/newRecord'
+import { deleteWithChildren } from '~/lib/db/deleteWithChildren'
 import { db } from '~/lib/db/schema'
 import type { BackgroundCategoryRecord, BackgroundImageRecord } from '~/types/database'
 
@@ -26,13 +27,7 @@ export const updateCategory = async (id: string, updates: Partial<Pick<Backgroun
 }
 
 /** 画像も一緒に削除する */
-export const deleteCategory = async (id: string): Promise<boolean> => {
-  await db.transaction('rw', [db.backgroundCategories, db.backgroundImages], async () => {
-    await db.backgroundImages.where('categoryId').equals(id).delete()
-    await db.backgroundCategories.delete(id)
-  })
-  return true
-}
+export const deleteCategory = deleteWithChildren(db.backgroundCategories, [db.backgroundImages], 'categoryId')
 
 export const addBackgroundImage = async (image: Omit<BackgroundImageRecord, 'id' | 'createdAt' | 'updatedAt'>): Promise<BackgroundImageRecord> => {
   if (!(await db.backgroundCategories.get(image.categoryId))) throw new Error('指定されたカテゴリーが見つかりません')

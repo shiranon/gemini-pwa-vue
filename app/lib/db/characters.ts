@@ -1,4 +1,5 @@
 import { createRecordBase } from '~/lib/db/newRecord'
+import { deleteWithChildren } from '~/lib/db/deleteWithChildren'
 import { db } from '~/lib/db/schema'
 import type { CharacterImageRecord, CharacterOutfitRecord, CharacterRecord } from '~/types/database'
 
@@ -43,14 +44,7 @@ export const updateCharacter = async (id: string, updates: NameAndDescription): 
 }
 
 /** 衣装と画像も一緒に削除する */
-export const deleteCharacter = async (id: string): Promise<boolean> => {
-  await db.transaction('rw', [db.characters, db.characterOutfits, db.characterImages], async () => {
-    await db.characterImages.where('characterId').equals(id).delete()
-    await db.characterOutfits.where('characterId').equals(id).delete()
-    await db.characters.delete(id)
-  })
-  return true
-}
+export const deleteCharacter = deleteWithChildren(db.characters, [db.characterImages, db.characterOutfits], 'characterId')
 
 export const createOutfit = async (characterId: string, name: string, description = ''): Promise<CharacterOutfitRecord> => {
   await requireCharacter(characterId)
@@ -70,13 +64,7 @@ export const updateOutfit = async (id: string, updates: NameAndDescription): Pro
 }
 
 /** 画像も一緒に削除する */
-export const deleteOutfit = async (id: string): Promise<boolean> => {
-  await db.transaction('rw', [db.characterOutfits, db.characterImages], async () => {
-    await db.characterImages.where('outfitId').equals(id).delete()
-    await db.characterOutfits.delete(id)
-  })
-  return true
-}
+export const deleteOutfit = deleteWithChildren(db.characterOutfits, [db.characterImages], 'outfitId')
 
 export const addCharacterImage = async (image: Omit<CharacterImageRecord, 'id' | 'createdAt' | 'updatedAt'>): Promise<CharacterImageRecord> => {
   const { characterId, outfitId, expression } = image
