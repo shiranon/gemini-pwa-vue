@@ -9,15 +9,11 @@ export function clampInput(input: string | number | undefined, { min, max }: { m
   return clamp(Number(input), min, max)
 }
 
-export function round(value: number, decimals = 0): number {
+function round(value: number, decimals = 0): number {
   const p = Math.pow(10, decimals)
   return Math.round((value + Number.EPSILON) * p) / p
 }
 
 export function toPercent(value: number, decimals = 0): number {
   return round(value * 100, decimals)
-}
-
-export function fromPercent(percent: number, decimals = 2): number {
-  return round(percent / 100, decimals)
 }

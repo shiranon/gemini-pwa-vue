@@ -7,8 +7,6 @@
   "devDependencies: package.json: @typescript/native-preview",
   "devDependencies: package.json: jscpd",
   "devDependencies: package.json: vite-plugin-pwa",
-  "exports: app/lib/calc.ts: fromPercent",
-  "exports: app/lib/calc.ts: round",
   "unlisted: app/components/organisms/page-chat/ChatInterface.vue: vue-router",
   "unlisted: app/composables/useNavigation.ts: vue-router",
   "unlisted: eslint.config.mjs: @nuxt/eslint-config",
