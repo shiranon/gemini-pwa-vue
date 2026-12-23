@@ -78,10 +78,9 @@ export const clearAllChats = async (): Promise<void> => {
   await db.transaction('rw', CHAT_TABLES, clearTables)
 }
 
-/** チャットと設定を削除する。設定プロファイル・画像・通知音は残る */
+/** 画像・プロファイル・通知音なども含め、保存しているデータをすべて削除する */
 export const clearAllData = async (): Promise<void> => {
-  const tables = [...CHAT_TABLES, db.settings, db.appMeta]
-  await db.transaction('rw', tables, () => Promise.all(tables.map((table) => table.clear())))
+  await db.transaction('rw', db.tables, () => Promise.all(db.tables.map((table) => table.clear())))
 }
 
 /** 保存しているチャットのおおよその大きさ (バイト) */

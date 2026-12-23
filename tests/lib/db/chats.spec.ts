@@ -205,10 +205,10 @@ describe('チャットの一覧と変更', () => {
     expect(await chats.hasChat('a')).toBe(false)
   })
 
-  it('全データの削除では、チャットと設定を消し、画像とプロファイルは残す', async () => {
+  it('全データの削除では、画像やプロファイルも含めてすべて消す', async () => {
     await db.settings.put({ id: 'app-settings', data: '{}', updatedAt: 1, version: 1 })
     await db.characters.put({ id: 'c', name: 'アリス', createdAt: 1, updatedAt: 1 })
     await chats.clearAllData()
-    expect(await Promise.all([db.chats, db.messages, db.attachedFiles, db.settings, db.appMeta, db.characters].map((table) => table.count()))).toEqual([0, 0, 0, 0, 0, 1])
+    expect(await Promise.all(db.tables.map((table) => table.count()))).toEqual(db.tables.map(() => 0))
   })
 })
