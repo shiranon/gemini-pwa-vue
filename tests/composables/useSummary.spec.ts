@@ -1,3 +1,4 @@
+import * as genai from '@google/genai'
 import { beforeEach, describe, expect, it, mock } from 'bun:test'
 import { summarizeChatHistory, type SummaryOptions } from '~/lib/summary'
 
@@ -8,16 +9,15 @@ const mockGeminiClient = {
   },
 }
 
-const mockUseGeminiApi = mock(() => ({
-  createGeminiClient: mock(() => mockGeminiClient),
-}))
-
 // モックの設定
-mock.module('~/composables/useGeminiApi', () => ({
-  useGeminiApi: mockUseGeminiApi,
+mock.module('@google/genai', () => ({
+  ...genai,
+  GoogleGenAI: class {
+    models = mockGeminiClient.models
+  },
 }))
 
-mock.module('~/utils/logger', () => ({
+mock.module('~/lib/logger', () => ({
   logger: {
     info: mock(() => {}),
     warn: mock(() => {}),

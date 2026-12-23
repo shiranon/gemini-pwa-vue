@@ -10,7 +10,6 @@
   "devDependencies: package.json: vite-plugin-pwa",
   "exports: app/function-calling/defaults.ts: allFunctionToolNames",
   "exports: app/function-calling/selection.ts: getOrderedFunctionToolNames",
-  "exports: app/lib/apiCommon.ts: validateFunctionCallResults",
   "exports: app/lib/backup.ts: exportFullData",
   "exports: app/lib/backup.ts: validateBackupData",
   "exports: app/lib/calc.ts: fromPercent",
@@ -55,13 +54,9 @@
   "files: app/components/molecules/page-chat/ImageModalHeader.vue",
   "files: app/components/organisms/page-chat/ImageModal.vue",
   "files: app/lib/touch.ts",
-  "unlisted: app/components/molecules/page-chat/SystemPromptEditor.vue: vue-router",
   "unlisted: app/components/organisms/page-chat/ChatInterface.vue: vue-router",
   "unlisted: app/composables/useHistoryManagement.ts: vue-router",
   "unlisted: app/composables/useNavigation.ts: vue-router",
-  "unlisted: app/composables/useOllamaApi.ts: openai",
-  "unlisted: app/composables/useOpenAiAgentsApi.ts: openai",
-  "unlisted: app/lib/apiStoreCommon.ts: openai",
   "unlisted: eslint.config.mjs: @nuxt/eslint-config",
   "unlisted: server/api/translate/deepl.post.ts: h3"
 ]

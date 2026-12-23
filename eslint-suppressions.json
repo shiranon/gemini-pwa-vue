@@ -42,11 +42,6 @@
       "count": 1
     }
   },
-  "app/components/molecules/dialogs/ConfirmDialog.vue": {
-    "vue/prefer-true-attribute-shorthand": {
-      "count": 1
-    }
-  },
   "app/components/molecules/dialogs/EditTitleDialog.vue": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
@@ -114,50 +109,7 @@
       "count": 2
     }
   },
-  "app/components/molecules/page-chat/MessageBubble.vue": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-type-assertion": {
-      "count": 2
-    },
-    "@typescript-eslint/prefer-nullish-coalescing": {
-      "count": 3
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "vue/no-restricted-block": {
-      "count": 1
-    },
-    "vue/prefer-separate-static-class": {
-      "count": 1
-    },
-    "vue/prefer-true-attribute-shorthand": {
-      "count": 1
-    },
-    "vue/prefer-use-template-ref": {
-      "count": 1
-    }
-  },
   "app/components/molecules/page-chat/MessageBubblePreview.vue": {
-    "vue/no-restricted-block": {
-      "count": 1
-    }
-  },
-  "app/components/molecules/page-chat/MessageWithAvatar.vue": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
-    "local/no-emit-relay": {
-      "count": 4
-    },
-    "local/no-prop-drilling": {
-      "count": 2
-    },
-    "vue/no-duplicate-attr-inheritance": {
-      "count": 1
-    },
     "vue/no-restricted-block": {
       "count": 1
     }
@@ -271,50 +223,6 @@
   },
   "app/components/organisms/layout/DefaultLayout.vue": {
     "@typescript-eslint/no-unsafe-type-assertion": {
-      "count": 2
-    }
-  },
-  "app/components/organisms/page-chat/ChatInterface.vue": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 3
-    },
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 6
-    },
-    "@typescript-eslint/no-unsafe-type-assertion": {
-      "count": 3
-    },
-    "@typescript-eslint/prefer-nullish-coalescing": {
-      "count": 4
-    },
-    "complexity": {
-      "count": 2
-    },
-    "consistent-return": {
-      "count": 2
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "vue/max-lines-per-block": {
-      "count": 1
-    },
-    "vue/no-restricted-block": {
-      "count": 1
-    },
-    "vue/no-useless-v-bind": {
-      "count": 1
-    },
-    "vue/prefer-separate-static-class": {
-      "count": 1
-    },
-    "vue/prefer-use-template-ref": {
       "count": 2
     }
   },
@@ -702,50 +610,6 @@
       "count": 4
     }
   },
-  "app/composables/useClaudeApi.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 1
-    },
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 3
-    },
-    "@typescript-eslint/no-unsafe-type-assertion": {
-      "count": 10
-    },
-    "@typescript-eslint/prefer-nullish-coalescing": {
-      "count": 7
-    },
-    "@typescript-eslint/prefer-optional-chain": {
-      "count": 2
-    },
-    "complexity": {
-      "count": 5
-    },
-    "max-depth": {
-      "count": 21
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 4
-    },
-    "no-lonely-if": {
-      "count": 1
-    },
-    "no-nested-ternary": {
-      "count": 2
-    },
-    "no-restricted-syntax": {
-      "count": 2
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 7
-    }
-  },
   "app/composables/useClickOutside.ts": {
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 1
@@ -808,56 +672,6 @@
     },
     "max-lines-per-function": {
       "count": 1
-    }
-  },
-  "app/composables/useGeminiApi.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 4
-    },
-    "@typescript-eslint/no-shadow": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 7
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 19
-    },
-    "@typescript-eslint/no-unsafe-type-assertion": {
-      "count": 7
-    },
-    "@typescript-eslint/prefer-nullish-coalescing": {
-      "count": 4
-    },
-    "@typescript-eslint/prefer-optional-chain": {
-      "count": 3
-    },
-    "complexity": {
-      "count": 5
-    },
-    "import/no-cycle": {
-      "count": 1
-    },
-    "max-depth": {
-      "count": 18
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 2
-    },
-    "max-params": {
-      "count": 2
-    },
-    "no-nested-ternary": {
-      "count": 2
-    },
-    "no-restricted-syntax": {
-      "count": 2
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 4
     }
   },
   "app/composables/useHistoryManagement.ts": {
@@ -963,94 +777,6 @@
     },
     "max-lines-per-function": {
       "count": 1
-    }
-  },
-  "app/composables/useOllamaApi.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 3
-    },
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unsafe-type-assertion": {
-      "count": 7
-    },
-    "@typescript-eslint/prefer-nullish-coalescing": {
-      "count": 12
-    },
-    "complexity": {
-      "count": 3
-    },
-    "local/fetch-needs-signal": {
-      "count": 1
-    },
-    "local/validate-external-data": {
-      "count": 1
-    },
-    "max-depth": {
-      "count": 9
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 3
-    },
-    "no-restricted-syntax": {
-      "count": 2
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 4
-    }
-  },
-  "app/composables/useOpenAiAgentsApi.ts": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 3
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-call": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 10
-    },
-    "@typescript-eslint/no-unsafe-return": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unsafe-type-assertion": {
-      "count": 6
-    },
-    "@typescript-eslint/prefer-nullish-coalescing": {
-      "count": 11
-    },
-    "complexity": {
-      "count": 7
-    },
-    "max-depth": {
-      "count": 9
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 2
-    },
-    "max-params": {
-      "count": 2
-    },
-    "no-restricted-syntax": {
-      "count": 2
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 5
     }
   },
   "app/composables/useProfileSettings.ts": {
@@ -1387,40 +1113,6 @@
       "count": 1
     }
   },
-  "app/lib/apiCommon.ts": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 2
-    }
-  },
-  "app/lib/apiStoreCommon.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-type-assertion": {
-      "count": 10
-    },
-    "complexity": {
-      "count": 1
-    },
-    "import/no-restricted-paths": {
-      "count": 1
-    },
-    "local/validate-external-data": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    }
-  },
   "app/lib/backgroundDirectiveExtractor.ts": {
     "@typescript-eslint/no-non-null-assertion": {
       "count": 3
@@ -1697,20 +1389,6 @@
       "count": 1
     }
   },
-  "app/lib/proofreader.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 4
-    },
-    "@typescript-eslint/prefer-nullish-coalescing": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 1
-    },
-    "import/no-restricted-paths": {
-      "count": 1
-    }
-  },
   "app/lib/settingsPartition.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 4
@@ -1728,55 +1406,9 @@
       "count": 2
     }
   },
-  "app/lib/summary.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 4
-    },
-    "@typescript-eslint/prefer-nullish-coalescing": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 1
-    },
-    "import/no-cycle": {
-      "count": 1
-    },
-    "import/no-restricted-paths": {
-      "count": 1
-    }
-  },
   "app/lib/theme.ts": {
     "@typescript-eslint/no-redundant-type-constituents": {
       "count": 2
-    }
-  },
-  "app/lib/translator.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-type-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/prefer-nullish-coalescing": {
-      "count": 5
-    },
-    "@typescript-eslint/prefer-optional-chain": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 1
-    },
-    "import/no-restricted-paths": {
-      "count": 1
-    },
-    "local/fetch-needs-signal": {
-      "count": 1
-    },
-    "local/validate-external-data": {
-      "count": 1
     }
   },
   "app/lib/validation.ts": {
@@ -1820,11 +1452,6 @@
       "count": 2
     }
   },
-  "app/pages/index.vue": {
-    "vue/no-restricted-block": {
-      "count": 1
-    }
-  },
   "app/pages/settings.vue": {
     "@typescript-eslint/no-shadow": {
       "count": 2
@@ -1846,190 +1473,6 @@
     },
     "vue/no-restricted-syntax": {
       "count": 6
-    }
-  },
-  "app/stores/chat.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 2
-    },
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-shadow": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 14
-    },
-    "@typescript-eslint/no-unsafe-type-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/prefer-nullish-coalescing": {
-      "count": 7
-    },
-    "@typescript-eslint/prefer-optional-chain": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 1
-    },
-    "import/no-cycle": {
-      "count": 1
-    },
-    "max-depth": {
-      "count": 1
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "no-else-return": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 2
-    }
-  },
-  "app/stores/claude.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 6
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unsafe-type-assertion": {
-      "count": 3
-    },
-    "@typescript-eslint/prefer-nullish-coalescing": {
-      "count": 8
-    },
-    "@typescript-eslint/prefer-optional-chain": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 4
-    },
-    "max-depth": {
-      "count": 17
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 4
-    },
-    "no-nested-ternary": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 4
-    }
-  },
-  "app/stores/gemini.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 3
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unsafe-type-assertion": {
-      "count": 4
-    },
-    "@typescript-eslint/prefer-nullish-coalescing": {
-      "count": 8
-    },
-    "@typescript-eslint/prefer-optional-chain": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 4
-    },
-    "max-depth": {
-      "count": 17
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 3
-    },
-    "max-params": {
-      "count": 2
-    },
-    "no-nested-ternary": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 4
-    }
-  },
-  "app/stores/ollama.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 4
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-type-assertion": {
-      "count": 2
-    },
-    "@typescript-eslint/prefer-optional-chain": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 3
-    },
-    "max-depth": {
-      "count": 12
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 3
-    },
-    "no-nested-ternary": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 3
-    }
-  },
-  "app/stores/openai.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 11
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unsafe-type-assertion": {
-      "count": 4
-    },
-    "@typescript-eslint/prefer-nullish-coalescing": {
-      "count": 10
-    },
-    "complexity": {
-      "count": 4
-    },
-    "max-depth": {
-      "count": 17
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 5
-    },
-    "max-params": {
-      "count": 2
-    },
-    "no-nested-ternary": {
-      "count": 3
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 4
     }
   },
   "app/stores/settings.ts": {
@@ -2114,29 +1557,6 @@
     },
     "import/no-restricted-paths": {
       "count": 1
-    }
-  },
-  "server/api/translate/deepl.post.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-type-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/prefer-nullish-coalescing": {
-      "count": 3
-    },
-    "complexity": {
-      "count": 1
-    },
-    "local/fetch-needs-signal": {
-      "count": 1
-    },
-    "local/validate-external-data": {
-      "count": 2
     }
   },
   "tests/components/AppHeader.spec.ts": {

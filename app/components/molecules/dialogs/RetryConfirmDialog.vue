@@ -3,7 +3,7 @@
     <DialogContent>
       <DialogHeader>
         <DialogTitle>メッセージの再送信</DialogTitle>
-        <DialogDescription>選択したメッセージ以降の{{ messageCount }}件のメッセージが削除され、やり直しされます。</DialogDescription>
+        <DialogDescription>選択したメッセージ以降の{{ deletedCount }}件のメッセージが削除され、やり直しされます。</DialogDescription>
       </DialogHeader>
 
       <div class="py-4">
@@ -12,9 +12,9 @@
             <strong>影響範囲:</strong>
           </p>
           <ul class="text-muted-foreground space-y-1 text-xs">
-            <li v-if="targetMessage">• 選択したメッセージ: "{{ truncatedContent }}"</li>
-            <li>• 削除されるメッセージ数: {{ messageCount }}件</li>
-            <li>• 再送信するメッセージ: "{{ truncatedResendContent }}"</li>
+            <li>• 選択したメッセージ: "{{ excerpt }}"</li>
+            <li>• 削除されるメッセージ数: {{ deletedCount }}件</li>
+            <li>• 再送信するメッセージ: "{{ excerpt }}"</li>
           </ul>
         </div>
         <p class="text-destructive mt-3 text-xs">⚠️ この操作は取り消すことができません</p>
@@ -23,13 +23,13 @@
       <DialogFooter>
         <Button
           variant="outline"
-          @click="handleCancel"
+          @click="isOpen = false"
         >
           キャンセル
         </Button>
         <Button
           variant="destructive"
-          @click="handleConfirm"
+          @click="confirm"
         >
           実行する
         </Button>
@@ -39,65 +39,23 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '~/components/ui/dialog'
+import { computed } from 'vue'
 import { Button } from '~/components/ui/button'
-import type { Message } from '~/types/chat'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '~/components/ui/dialog'
 
-interface RetryConfirmDialogProps {
-  modelValue?: boolean
-  targetMessage?: Message | null
-  messageCount?: number
-  resendMessage?: Message | null
-}
+const EXCERPT_LENGTH = 50
 
-interface RetryConfirmDialogEmits {
-  confirm: []
-  cancel: []
-  'update:modelValue': [value: boolean]
-}
+const isOpen = defineModel<boolean>({ required: true })
+const props = defineProps<{ content: string; deletedCount: number }>()
+const emit = defineEmits<{ confirm: [] }>()
 
-const props = withDefaults(defineProps<RetryConfirmDialogProps>(), {
-  modelValue: false,
-  targetMessage: null,
-  messageCount: 0,
-  resendMessage: null,
+const excerpt = computed(() => {
+  const content = props.content.trim()
+  return content.length > EXCERPT_LENGTH ? `${content.slice(0, EXCERPT_LENGTH)}...` : content
 })
 
-const emit = defineEmits<RetryConfirmDialogEmits>()
-
-const isOpen = ref(false)
-
-const truncatedContent = computed(() => {
-  if (!props.targetMessage?.content) return ''
-  const content = props.targetMessage.content.trim()
-  return content.length > 50 ? content.substring(0, 50) + '...' : content
-})
-
-const truncatedResendContent = computed(() => {
-  if (!props.resendMessage?.content) return ''
-  const content = props.resendMessage.content.trim()
-  return content.length > 50 ? content.substring(0, 50) + '...' : content
-})
-
-watch(
-  () => props.modelValue,
-  (newValue) => {
-    isOpen.value = newValue
-  }
-)
-
-watch(isOpen, (newValue) => {
-  emit('update:modelValue', newValue)
-})
-
-const handleConfirm = () => {
+const confirm = () => {
   emit('confirm')
-  isOpen.value = false
-}
-
-const handleCancel = () => {
-  emit('cancel')
   isOpen.value = false
 }
 </script>

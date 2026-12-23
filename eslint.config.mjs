@@ -163,7 +163,7 @@ export default createConfigForNuxt({
   },
   {
     name: 'quality/api-clients',
-    files: ['app/composables/use*Api.ts'],
+    files: ['app/lib/chat-providers/**/*.ts'],
     rules: {
       'no-restricted-syntax': ['error', DUPLICATED_KEY_LIST, WRAPPED_API_ERROR],
     },

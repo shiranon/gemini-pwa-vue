@@ -113,14 +113,3 @@ export async function getBackgroundImageDataUrl(categoryName: string, imageName:
     return null
   }
 }
-
-/**
- * メッセージリストから最新のアシスタントメッセージを取得
- * @param messages - メッセージリスト
- * @returns 最新のアシスタントメッセージ、見つからない場合はnull
- */
-export function getLatestAssistantMessage(messages: ChatMessage[]): ChatMessage | null {
-  const assistantMessages = messages.filter((msg) => msg.role === 'assistant')
-  const latestMessage = assistantMessages[assistantMessages.length - 1]
-  return latestMessage ?? null
-}

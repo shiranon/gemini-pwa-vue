@@ -1,5 +1,5 @@
-import { onMounted, ref, watch, type ComputedRef, type Ref } from 'vue'
-import { useGeminiApi } from '~/composables/useGeminiApi'
+import { onMounted, ref, watch, type Ref } from 'vue'
+import { listGeminiModels } from '~/lib/gemini'
 import { logger } from '~/lib/logger'
 
 export interface ModelOption {
@@ -7,73 +7,37 @@ export interface ModelOption {
   label: string
 }
 
-export interface UseGeminiModelOptionsReturn {
-  modelOptions: Ref<ModelOption[]>
-  loadingModels: Ref<boolean>
-  fetchModels: () => Promise<void>
-}
+const toOption = (name: string): ModelOption => ({ value: name, label: name })
 
-/**
- * 共通: Geminiモデルの候補を取得し、<Select>用の options 配列として提供する
- * - apiKey の変更を監視して自動で再取得
- * - フォールバックの既定候補を内包
- */
-export function useGeminiModelOptions(apiKey: ComputedRef<string> | Ref<string>): UseGeminiModelOptionsReturn {
-  const geminiApi = useGeminiApi()
+/** 一覧を取得できないときの選択肢 */
+const DEFAULT_OPTIONS = [
+  'gemini-3.1-pro-preview',
+  'gemini-3-flash-preview',
+  'gemini-3.1-flash-lite-preview',
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+  'gemini-2.5-pro',
+  'gemini-2.0-flash',
+  'gemini-2.0-flash-lite',
+].map(toOption)
 
-  const defaultModelOptions: ModelOption[] = [
-    // Gemini 3 Series (最新)
-    { value: 'gemini-3.1-pro-preview', label: 'gemini-3.1-pro-preview' },
-    { value: 'gemini-3-flash-preview', label: 'gemini-3-flash-preview' },
-    { value: 'gemini-3.1-flash-lite-preview', label: 'gemini-3.1-flash-lite-preview' },
-    // Gemini 2.5 Series
-    { value: 'gemini-2.5-flash', label: 'gemini-2.5-flash' },
-    { value: 'gemini-2.5-flash-lite', label: 'gemini-2.5-flash-lite' },
-    { value: 'gemini-2.5-pro', label: 'gemini-2.5-pro' },
-    // Gemini 2.0 Series
-    { value: 'gemini-2.0-flash', label: 'gemini-2.0-flash' },
-    { value: 'gemini-2.0-flash-lite', label: 'gemini-2.0-flash-lite' },
-  ]
+/** Geminiモデルの選択肢。APIキーが変わるたびに取得し直す */
+export function useGeminiModelOptions(apiKey: Readonly<Ref<string>>): { modelOptions: Ref<ModelOption[]> } {
+  const modelOptions = ref(DEFAULT_OPTIONS)
 
-  const modelOptions = ref<ModelOption[]>(defaultModelOptions)
-  const loadingModels = ref(false)
-
-  const fetchModels = async () => {
-    const key = typeof apiKey.value === 'string' ? apiKey.value : ''
-    if (!key) {
-      modelOptions.value = defaultModelOptions
-      return
-    }
+  const loadModels = async () => {
+    if (!apiKey.value) return
     try {
-      loadingModels.value = true
-      const names = await geminiApi.getAvailableModels(key)
-      if (Array.isArray(names) && names.length > 0) {
-        modelOptions.value = names.map((n) => ({ value: n, label: n }))
-      } else {
-        modelOptions.value = defaultModelOptions
-      }
+      const names = await listGeminiModels(apiKey.value)
+      modelOptions.value = names.length > 0 ? names.map(toOption) : DEFAULT_OPTIONS
     } catch (error) {
       logger.error('モデルの読み込みに失敗:', { component: 'useGeminiModelOptions' }, error)
-      modelOptions.value = defaultModelOptions
-    } finally {
-      loadingModels.value = false
+      modelOptions.value = DEFAULT_OPTIONS
     }
   }
 
-  watch(
-    () => apiKey.value,
-    async (newKey, oldKey) => {
-      if (newKey && newKey !== oldKey) await fetchModels()
-    }
-  )
+  watch(apiKey, loadModels)
+  onMounted(loadModels)
 
-  onMounted(async () => {
-    if (apiKey.value && String(apiKey.value).length > 0) await fetchModels()
-  })
-
-  return {
-    modelOptions,
-    loadingModels,
-    fetchModels,
-  }
+  return { modelOptions }
 }
