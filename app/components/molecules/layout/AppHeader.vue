@@ -11,7 +11,7 @@
           variant="outline"
           size="default"
           class="rounded-sm"
-          @click="$emit('new-chat')"
+          @click="createNewChat()"
         >
           <Icon
             icon="material-symbols:add"
@@ -21,14 +21,14 @@
       </div>
       <DesktopNavigation
         :current-page="currentPage"
-        @navigate="$emit('navigate', $event)"
+        @navigate="navigateTo"
       />
 
       <Button
         variant="ghost"
         size="sm"
         class="md:hidden"
-        @click="$emit('toggle-mobile-menu')"
+        @click="toggleMobileMenu"
       >
         <Icon
           :icon="showMobileMenu ? 'material-symbols:close' : 'material-symbols:menu'"
@@ -40,7 +40,7 @@
     <MobileNavigation
       :current-page="currentPage"
       :is-visible="showMobileMenu"
-      @navigate="$emit('navigate-mobile', $event)"
+      @navigate="navigateFromMobileMenu"
     />
   </header>
 </template>
@@ -51,18 +51,16 @@ import Button from '~/components/ui/button/Button.vue'
 import AppLogo from '~/components/molecules/AppLogo.vue'
 import DesktopNavigation from '~/components/molecules/DesktopNavigation.vue'
 import MobileNavigation from '~/components/molecules/MobileNavigation.vue'
+import { useHistoryManagement } from '~/composables/useHistoryManagement'
+import { useMobileMenu } from '~/composables/useMobileMenu'
+import { useNavigation } from '~/composables/useNavigation'
 
-interface Props {
-  currentPage: string
-  pageTitle: string
-  showMobileMenu: boolean
+const { currentPage, pageTitle, navigateTo } = useNavigation()
+const { showMobileMenu, toggleMobileMenu, closeMobileMenu } = useMobileMenu()
+const { createNewChat } = useHistoryManagement()
+
+const navigateFromMobileMenu = (page: string) => {
+  navigateTo(page)
+  closeMobileMenu()
 }
-
-defineProps<Props>()
-defineEmits<{
-  navigate: [page: string]
-  'navigate-mobile': [page: string]
-  'toggle-mobile-menu': []
-  'new-chat': []
-}>()
 </script>

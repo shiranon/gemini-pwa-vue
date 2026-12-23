@@ -1,30 +1,25 @@
 <template>
   <div class="border-border mt-3 border-t pt-3">
-    <details
-      class="group"
-      :open="open"
-    >
+    <details class="group">
       <summary
-        class="text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-1 transition-colors duration-200 select-none"
-        :style="summaryStyle"
+        class="text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-1 font-medium transition-colors duration-200 select-none"
+        :style="textStyle"
       >
         <Icon
-          :icon="icon"
+          icon="material-symbols:psychology"
           class="text-primary h-4 w-4"
         />
-        {{ label }}
+        思考プロセス
         <Icon
           icon="material-symbols:expand-more"
           class="h-4 w-4 transition-transform group-open:rotate-180"
         />
       </summary>
       <div
-        class="border-border bg-muted/70 text-foreground mt-2 rounded-md border p-3"
-        :style="bodyStyle"
+        class="border-border bg-muted/70 text-foreground mt-2 rounded-md border p-3 leading-[1.55] whitespace-pre-wrap"
+        :style="textStyle"
       >
-        <slot>
-          {{ text }}
-        </slot>
+        {{ text }}
       </div>
     </details>
   </div>
@@ -34,33 +29,13 @@
 import { Icon } from '@iconify/vue'
 import { computed } from 'vue'
 
-const props = withDefaults(
-  defineProps<{
-    text?: string | null
-    fontSize?: number
-    open?: boolean
-    label?: string
-    icon?: string
-  }>(),
-  {
-    text: '',
-    fontSize: 13,
-    open: false,
-    label: '思考プロセス',
-    icon: 'material-symbols:psychology',
-  }
-)
+const { fontSize = 13 } = defineProps<{
+  text: string
+  fontSize?: number
+}>()
 
-const summaryStyle = computed(() => ({
-  fontSize: `${props.fontSize}px`,
+const textStyle = computed(() => ({
+  fontSize: `${fontSize}px`,
   fontFamily: 'var(--message-font-family)',
-  fontWeight: 500,
-}))
-
-const bodyStyle = computed(() => ({
-  fontSize: `${props.fontSize}px`,
-  fontFamily: 'var(--message-font-family)',
-  lineHeight: 1.55,
-  whiteSpace: 'pre-wrap',
 }))
 </script>
