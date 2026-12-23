@@ -1,6 +1,24 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 import tailwindcss from '@tailwindcss/vite'
-import type { NuxtConfig } from 'nuxt/schema'
+
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  // Nuxt がインラインスクリプトと import map を出力する。
+  // jsDelivr は browser-image-compression が Web Worker 内で読み込むスクリプト
+  "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' data: https:",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' data: blob:",
+  // AIプロバイダーに加え、利用者が設定した任意の Ollama の URL (http または https) に接続する
+  "connect-src 'self' data: blob: https: http:",
+  "worker-src 'self' blob:",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ')
 
 export default defineNuxtConfig({
   srcDir: 'app',
@@ -30,25 +48,30 @@ export default defineNuxtConfig({
   },
   compatibilityDate: '2025-09-16',
 
+  // 開発サーバーの HMR と DevTools を妨げないよう、本番ビルドだけに付ける
+  $production: {
+    routeRules: {
+      '/**': {
+        headers: {
+          'Content-Security-Policy': CONTENT_SECURITY_POLICY,
+          'X-Frame-Options': 'DENY',
+          'X-Content-Type-Options': 'nosniff',
+          'Referrer-Policy': 'strict-origin-when-cross-origin',
+        },
+      },
+    },
+  },
+
   nitro: {
     prerender: {
       routes: ['/'],
       crawlLinks: true,
       ignore: ['/components-test'],
     },
-    security: {
-      headers: {
-        contentSecurityPolicy: {
-          'img-src': ["'self'", 'data:', 'blob:', 'https:'],
-          'font-src': ["'self'", 'data:', 'https:'],
-          'connect-src': ["'self'", 'https://generativelanguage.googleapis.com'],
-        },
-        'X-Frame-Options': 'DENY',
-        'X-Content-Type-Options': 'nosniff',
-        'Referrer-Policy': 'strict-origin-when-cross-origin',
-      },
+    vercel: {
+      functions: { maxDuration: 30 },
     },
-  } as NuxtConfig['nitro'],
+  },
 
   typescript: {
     tsConfig: {
