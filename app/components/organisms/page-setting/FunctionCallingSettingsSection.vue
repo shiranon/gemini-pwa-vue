@@ -196,7 +196,7 @@ const updateProfileSetting = (key: keyof SettingsProfileData, value: SettingsPro
 
 const handleToolToggle = (toolName: string, enabled: boolean) => {
   const orderedNames = toolOptions.value.map((tool) => tool.name)
-  const nextSelection = computeNextEnabledFunctionTools(selectedToolNames.value, toolName, enabled, orderedNames)
+  const nextSelection = computeNextEnabledFunctionTools(selectedToolNames.value, { name: toolName, enabled }, orderedNames)
   emit('update-profile-setting', 'enabledFunctionTools', nextSelection)
 }
 </script>

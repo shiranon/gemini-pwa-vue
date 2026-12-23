@@ -177,7 +177,7 @@ const selectedCount = computed(() => activeProfileSettings.value?.enabledFunctio
 const handleToolToggle = (toolName: string, enabled: boolean) => {
   const orderedNames = toolOptions.value.map((tool) => tool.name)
   const currentSelection = activeProfileSettings.value?.enabledFunctionTools || []
-  const nextSelection = computeNextEnabledFunctionTools(currentSelection, toolName, enabled, orderedNames)
+  const nextSelection = computeNextEnabledFunctionTools(currentSelection, { name: toolName, enabled }, orderedNames)
 
   updateProfileSetting('enabledFunctionTools', nextSelection)
 }
