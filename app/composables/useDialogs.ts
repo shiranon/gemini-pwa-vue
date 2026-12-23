@@ -35,3 +35,5 @@ export const useDialogs = () => {
 
   return { alert, confirmation, showAlert, showConfirm }
 }
+
+export type ShowConfirm = ReturnType<typeof useDialogs>['showConfirm']

@@ -1,10 +1,11 @@
-import { logger } from '~/lib/logger'
 import { parseMarkdown, type MarkdownBlockNode, type MarkdownInlineNode } from '~/lib/markdown'
 
 export interface BackgroundDirective {
   categoryName: string
   imageName: string
 }
+
+const MAX_DEPTH = 10
 
 type MarkdownNode = MarkdownBlockNode | MarkdownInlineNode
 
@@ -31,25 +32,5 @@ const findDirective = (nodes: MarkdownNode[], remainingDepth: number): Backgroun
   return directive ? { categoryName: directive.categoryName, imageName: directive.imageName } : null
 }
 
-/** 本文のMarkdownから背景ディレクティブを取り出す関数を作る */
-export function backgroundDirectiveExtractor({ maxDepth = 10, enableCaching = true }: BackgroundDirectiveExtractorOptions = {}) {
-  const cache = new Map<string, BackgroundDirective | null>()
-
-  const extractDirectiveFromContent = (content: string): BackgroundDirective | null => {
-    if (!content.trim()) return null
-
-    const cached = cache.get(content)
-    if (cached !== undefined) return cached
-
-    try {
-      const directive = findDirective(parseMarkdown(content), maxDepth)
-      if (enableCaching) cache.set(content, directive)
-      return directive
-    } catch (error) {
-      logger.error('[backgroundDirectiveExtractor] ディレクティブ抽出エラー', { component: 'backgroundDirectiveExtractor' }, error)
-      return null
-    }
-  }
-
-  return { extractDirectiveFromContent }
-}
+/** 本文のMarkdownから、背景の指定を取り出す */
+export const findBackgroundDirective = (content: string, maxDepth = MAX_DEPTH): BackgroundDirective | null => findDirective(parseMarkdown(content), maxDepth)

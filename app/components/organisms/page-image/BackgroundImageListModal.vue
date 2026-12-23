@@ -107,10 +107,9 @@
       @uploaded="finishUpload"
     />
     <ConfirmDialog
-      v-model="isConfirmOpen"
-      :title="confirmTitle"
-      :message="confirmMessage"
-      @confirm="answerConfirm(true)"
+      v-model="confirmation.isOpen"
+      v-bind="confirmation.options"
+      @confirm="confirmation.isConfirmed = true"
     />
   </Dialog>
 </template>
@@ -124,7 +123,7 @@ import BackgroundImageUploadModal from '~/components/organisms/page-image/Backgr
 import { Button } from '~/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '~/components/ui/dialog'
 import { useBackgroundImages } from '~/composables/useBackgroundImages'
-import { useConfirmDialog } from '~/composables/useConfirmDialog'
+import { useDialogs } from '~/composables/useDialogs'
 import { useSelection } from '~/composables/useSelection'
 import { formatFileSize } from '~/lib/format'
 import { toDataUrl } from '~/lib/imageDataUrl'
@@ -139,7 +138,7 @@ const emit = defineEmits<{
 }>()
 
 const { getCategoryImages, deleteImage, error } = useBackgroundImages()
-const { isConfirmOpen, confirmTitle, confirmMessage, showConfirm, answerConfirm } = useConfirmDialog()
+const { confirmation, showConfirm } = useDialogs()
 const { selectedIds, toggleSelection, selectAll, clearSelection } = useSelection()
 
 const images = ref<BackgroundImageRecord[]>([])
@@ -150,7 +149,7 @@ const loadImages = async () => {
 }
 
 const deleteSelectedImages = async () => {
-  const confirmed = await showConfirm(`選択した${selectedIds.value.size}件の画像を削除しますか？`, '画像の削除')
+  const confirmed = await showConfirm({ message: `選択した${selectedIds.value.size}件の画像を削除しますか？`, title: '画像の削除' })
   if (!confirmed) return
   await Promise.all([...selectedIds.value].map(deleteImage))
   await loadImages()

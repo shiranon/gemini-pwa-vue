@@ -1,6 +1,6 @@
 import { computed, onMounted, ref } from 'vue'
 import type { CharacterImages } from '~/composables/useCharacterImages'
-import type { ShowConfirm } from '~/composables/useConfirmDialog'
+import type { ShowConfirm } from '~/composables/useDialogs'
 import type { ImageFolder } from '~/lib/imageFolder'
 import { logger } from '~/lib/logger'
 import type { CharacterOutfitRecord } from '~/types/database'
@@ -53,7 +53,7 @@ export function useOutfits(getCharacterId: () => string, manager: CharacterImage
   }
 
   const confirmDeleteOutfit = async (outfit: CharacterOutfitRecord) => {
-    const confirmed = await showConfirm(`「${outfit.name}」を削除しますか？関連する画像もすべて削除されます。`, '衣装の削除')
+    const confirmed = await showConfirm({ message: `「${outfit.name}」を削除しますか？関連する画像もすべて削除されます。`, title: '衣装の削除' })
     if (confirmed && (await manager.deleteOutfit(outfit.id))) await loadOutfits()
   }
 

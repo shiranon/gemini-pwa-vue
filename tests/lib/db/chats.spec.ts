@@ -112,11 +112,6 @@ describe('チャットの保存と読み込み', () => {
     expect(await db.attachedFiles.toArray()).toEqual([{ ...attachment, id: 'a-file', messageId: 'a-1', chatId: 'a' }])
   })
 
-  it('このページでしか使えないプレビュー用のURLは保存しない', async () => {
-    await chats.saveChat(createChat('a', { messages: [{ id: 'm', role: 'user', content: '', createdAt: 1, attachments: [{ ...attachment, previewUrl: 'blob:x' }] }] }))
-    expect(await db.attachedFiles.get('file-1')).not.toHaveProperty('previewUrl')
-  })
-
   it('保存し直すと、消したメッセージと添付ファイルも消え、順番が保たれる', async () => {
     const chat = createChat('a')
     await chats.saveChat(chat)

@@ -1,6 +1,6 @@
 import { ref, watch, type Ref } from 'vue'
 import type { CharacterImages } from '~/composables/useCharacterImages'
-import type { ShowConfirm } from '~/composables/useConfirmDialog'
+import type { ShowConfirm } from '~/composables/useDialogs'
 import { useSelection } from '~/composables/useSelection'
 import type { CharacterImageRecord, CharacterOutfitRecord } from '~/types/database'
 
@@ -24,14 +24,14 @@ export function useOutfitImages(outfit: Ref<CharacterOutfitRecord | undefined>, 
   )
 
   const confirmDeleteImage = async (image: CharacterImageRecord) => {
-    const confirmed = await showConfirm(`「${image.expression}」の画像を削除しますか？`, '画像の削除')
+    const confirmed = await showConfirm({ message: `「${image.expression}」の画像を削除しますか？`, title: '画像の削除' })
     if (!confirmed || !(await manager.deleteImage(image.id))) return
     selectedIds.value.delete(image.id)
     await loadImages()
   }
 
   const confirmDeleteSelected = async () => {
-    const confirmed = await showConfirm(`選択した${selectedIds.value.size}枚の画像を削除しますか？`, '画像の一括削除')
+    const confirmed = await showConfirm({ message: `選択した${selectedIds.value.size}枚の画像を削除しますか？`, title: '画像の一括削除' })
     if (!confirmed) return
 
     const results = await Promise.all([...selectedIds.value].map((id) => manager.deleteImage(id)))

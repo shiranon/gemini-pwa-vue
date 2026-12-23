@@ -1,6 +1,6 @@
 import { onMounted, ref } from 'vue'
 import { useCharacterImages } from '~/composables/useCharacterImages'
-import type { ShowConfirm } from '~/composables/useConfirmDialog'
+import type { ShowConfirm } from '~/composables/useDialogs'
 import { useSelection } from '~/composables/useSelection'
 import type { CharacterRecord } from '~/types/database'
 
@@ -23,7 +23,7 @@ export function useCharacterList(showConfirm: ShowConfirm) {
   }
 
   const confirmDelete = async (character: CharacterRecord) => {
-    const confirmed = await showConfirm(`「${character.name}」を削除しますか？関連する衣装と画像もすべて削除されます。`, 'キャラクターの削除')
+    const confirmed = await showConfirm({ message: `「${character.name}」を削除しますか？関連する衣装と画像もすべて削除されます。`, title: 'キャラクターの削除' })
     if (confirmed) await removeCharacters([character.id])
   }
 
@@ -33,7 +33,7 @@ export function useCharacterList(showConfirm: ShowConfirm) {
   }
 
   const confirmDeleteSelected = async () => {
-    const confirmed = await showConfirm(`選択した${selectedIds.value.size}件のキャラクターを削除しますか？関連する衣装と画像もすべて削除されます。`, 'キャラクターの一括削除')
+    const confirmed = await showConfirm({ message: `選択した${selectedIds.value.size}件のキャラクターを削除しますか？関連する衣装と画像もすべて削除されます。`, title: 'キャラクターの一括削除' })
     if (!confirmed) return
     await removeCharacters([...selectedIds.value])
     toggleSelectMode()

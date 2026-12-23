@@ -103,10 +103,9 @@
     @close="openedCharacter = null"
   />
   <ConfirmDialog
-    v-model="isConfirmOpen"
-    :title="confirmTitle"
-    :message="confirmMessage"
-    @confirm="answerConfirm(true)"
+    v-model="confirmation.isOpen"
+    v-bind="confirmation.options"
+    @confirm="confirmation.isConfirmed = true"
   />
 </template>
 
@@ -122,10 +121,10 @@ import OutfitListModal from '~/components/organisms/page-image/OutfitListModal.v
 import { Button } from '~/components/ui/button'
 import { TabsContent } from '~/components/ui/tabs'
 import { useCharacterList } from '~/composables/useCharacterList'
-import { useConfirmDialog } from '~/composables/useConfirmDialog'
+import { useDialogs } from '~/composables/useDialogs'
 import type { CharacterRecord } from '~/types/database'
 
-const { isConfirmOpen, confirmTitle, confirmMessage, showConfirm, answerConfirm } = useConfirmDialog()
+const { confirmation, showConfirm } = useDialogs()
 const { characters, isLoading, error, loadCharacters, confirmDelete, isSelectMode, toggleSelectMode, selectedIds, toggleSelection, selectAll, clearSelection, confirmDeleteSelected } =
   useCharacterList(showConfirm)
 

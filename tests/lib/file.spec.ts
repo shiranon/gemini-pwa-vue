@@ -23,14 +23,9 @@ Object.assign(globalThis, { FileReader: FakeFileReader })
 describe('convertFileToAttachedFile', () => {
   const png = new File(['ABC'], 'a.png', { type: 'image/png' })
 
-  it('画像を Base64 とプレビューURLに変換する', async () => {
+  it('画像を Base64 に変換する', async () => {
     dataUrl = 'data:image/png;base64,QUJD'
-    expect(await convertFileToAttachedFile(png)).toMatchObject({ name: 'a.png', type: 'image/png', size: 3, data: 'QUJD', previewUrl: 'blob:preview' })
-  })
-
-  it('画像以外にはプレビューURLを作らない', async () => {
-    dataUrl = 'data:text/csv;base64,YSxi'
-    expect((await convertFileToAttachedFile(new File(['a,b'], 'a.csv', { type: 'text/csv' }))).previewUrl).toBeUndefined()
+    expect(await convertFileToAttachedFile(png)).toMatchObject({ name: 'a.png', type: 'image/png', size: 3, data: 'QUJD' })
   })
 
   it('対応していない形式・大きすぎるファイル・空のファイルを断る', async () => {

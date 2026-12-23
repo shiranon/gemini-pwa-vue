@@ -1,7 +1,7 @@
 import { storeToRefs } from 'pinia'
 import { computed, watch } from 'vue'
 import { useTemporaryBackground } from '~/composables/useTemporaryBackground'
-import { backgroundDirectiveExtractor } from '~/lib/backgroundDirectiveExtractor'
+import { findBackgroundDirective } from '~/lib/backgroundDirectiveExtractor'
 import { extractBackgroundSelectionFromMessage, getBackgroundImageDataUrl } from '~/lib/backgroundManager'
 import { isAssistantMessage, toChatMessage } from '~/lib/chat/session'
 import { hexToRgba } from '~/lib/color'
@@ -19,7 +19,6 @@ export const useChatBackground = () => {
   const settingsStore = useSettingsStore()
   const { isSending } = storeToRefs(useChatSenderStore())
   const { currentBackgroundUrl, setTemporaryBackground } = useTemporaryBackground()
-  const { extractDirectiveFromContent } = backgroundDirectiveExtractor()
 
   const backgroundStyle = computed(() => {
     const url = currentBackgroundUrl.value
@@ -33,7 +32,7 @@ export const useChatBackground = () => {
 
   /** 関数呼び出しで選んだ背景を優先し、なければ本文中の指定を使う */
   const applyBackground = async (message: AssistantMessage) => {
-    const selection = extractBackgroundSelectionFromMessage(toChatMessage(message)) ?? extractDirectiveFromContent(message.content)
+    const selection = extractBackgroundSelectionFromMessage(toChatMessage(message)) ?? findBackgroundDirective(message.content)
     if (!selection) return
     const dataUrl = await getBackgroundImageDataUrl(selection.categoryName, selection.imageName)
     if (dataUrl) await setTemporaryBackground(dataUrl)

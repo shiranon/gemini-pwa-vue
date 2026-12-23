@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { parseStoredJson, storedNamedObject, storedObject } from '~/lib/db/storedJson'
-import type { AssistantMessage, AttachedFile, ChatSession, Citation, Message, PersistentMemory } from '~/types/chat'
+import type { AssistantMessage, ChatSession, Citation, Message, PersistentMemory } from '~/types/chat'
 import type { AttachedFileRecord, ChatRecord, MessageRecord } from '~/types/database'
 import type { FunctionCall, FunctionCallResult } from '~/types/function-calling'
 
@@ -42,9 +42,6 @@ const toMessageRecord = (message: Message, chatId: string, order: number): Messa
   ...(message.role === 'assistant' && toAssistantFields(message)),
 })
 
-/** previewUrl はこのページでしか使えないURLなので保存しない */
-const toFileRecord = ({ previewUrl: _previewUrl, ...file }: AttachedFile, messageId: string, chatId: string): AttachedFileRecord => ({ ...file, messageId, chatId })
-
 /** チャットを、テーブルごとのレコードに分ける */
 export const toRecords = (session: ChatSession): { chat: ChatRecord; messages: MessageRecord[]; files: AttachedFileRecord[] } => ({
   chat: {
@@ -59,7 +56,7 @@ export const toRecords = (session: ChatSession): { chat: ChatRecord; messages: M
     messageCount: session.messages.length,
   },
   messages: session.messages.map((message, order) => toMessageRecord(message, session.id, order)),
-  files: session.messages.flatMap((message) => (message.role === 'user' ? (message.attachments ?? []).map((file) => toFileRecord(file, message.id, session.id)) : [])),
+  files: session.messages.flatMap((message) => (message.role === 'user' ? (message.attachments ?? []).map((file) => ({ ...file, messageId: message.id, chatId: session.id })) : [])),
 })
 
 const toMessage = (record: MessageRecord, files: AttachedFileRecord[]): Message => {

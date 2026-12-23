@@ -49,10 +49,9 @@
     @updated="loadCategories"
   />
   <ConfirmDialog
-    v-model="isConfirmOpen"
-    :title="confirmTitle"
-    :message="confirmMessage"
-    @confirm="answerConfirm(true)"
+    v-model="confirmation.isOpen"
+    v-bind="confirmation.options"
+    @confirm="confirmation.isConfirmed = true"
   />
 </template>
 
@@ -67,11 +66,11 @@ import BackgroundCategoryEditModal from '~/components/organisms/page-image/Backg
 import BackgroundImageListModal from '~/components/organisms/page-image/BackgroundImageListModal.vue'
 import { TabsContent } from '~/components/ui/tabs'
 import { useBackgroundImages } from '~/composables/useBackgroundImages'
-import { useConfirmDialog } from '~/composables/useConfirmDialog'
+import { useDialogs } from '~/composables/useDialogs'
 import type { BackgroundCategoryRecord } from '~/types/database'
 
 const { getCategories, deleteCategory, isLoading, error } = useBackgroundImages()
-const { isConfirmOpen, confirmTitle, confirmMessage, showConfirm, answerConfirm } = useConfirmDialog()
+const { confirmation, showConfirm } = useDialogs()
 
 const categories = ref<BackgroundCategoryRecord[]>([])
 const isCreateOpen = ref(false)
@@ -84,14 +83,14 @@ const loadCategories = async () => {
 }
 
 const confirmDelete = async (category: BackgroundCategoryRecord) => {
-  const confirmed = await showConfirm(`「${category.name}」を削除しますか？関連する画像もすべて削除されます。`, 'カテゴリーの削除')
+  const confirmed = await showConfirm({ message: `「${category.name}」を削除しますか？関連する画像もすべて削除されます。`, title: 'カテゴリーの削除' })
   if (!confirmed) return
 
   if (await deleteCategory(category.id)) {
     // 再読み込みせず一覧から除く。削除済みの画像を読みに行かせないため
     categories.value = categories.value.filter(({ id }) => id !== category.id)
   } else {
-    await showConfirm('カテゴリーの削除に失敗しました。もう一度お試しください。', '削除エラー')
+    await showConfirm({ message: 'カテゴリーの削除に失敗しました。もう一度お試しください。', title: '削除エラー' })
   }
 }
 

@@ -131,10 +131,9 @@
       @create="createOutfit"
     />
     <ConfirmDialog
-      v-model="isConfirmOpen"
-      :title="confirmTitle"
-      :message="confirmMessage"
-      @confirm="answerConfirm(true)"
+      v-model="confirmation.isOpen"
+      v-bind="confirmation.options"
+      @confirm="confirmation.isConfirmed = true"
     />
     <ImagePreviewDialog v-model="previewingImage" />
   </Dialog>
@@ -156,7 +155,7 @@ import OutfitEditModal from '~/components/organisms/page-image/OutfitEditModal.v
 import { Button } from '~/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '~/components/ui/dialog'
 import { useCharacterImages } from '~/composables/useCharacterImages'
-import { useConfirmDialog } from '~/composables/useConfirmDialog'
+import { useDialogs } from '~/composables/useDialogs'
 import { useOutfitImages } from '~/composables/useOutfitImages'
 import { useOutfits } from '~/composables/useOutfits'
 import type { CharacterImageRecord, CharacterOutfitRecord, CharacterRecord } from '~/types/database'
@@ -166,7 +165,7 @@ const emit = defineEmits<{ close: [] }>()
 
 const manager = useCharacterImages()
 const { error } = manager
-const { isConfirmOpen, confirmTitle, confirmMessage, showConfirm, answerConfirm } = useConfirmDialog()
+const { confirmation, showConfirm } = useDialogs()
 const { outfits, selectedOutfit, selectedOutfitId, loadOutfits, confirmDeleteOutfit, isCreateOpen, isCreating, newOutfitName, newOutfitFolder, createOutfit } = useOutfits(
   () => props.character.id,
   manager,

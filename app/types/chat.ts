@@ -17,7 +17,6 @@ export interface AttachedFile {
   type: string
   size: number
   data: string
-  previewUrl?: string
   createdAt: number
 }
 

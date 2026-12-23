@@ -23,7 +23,6 @@ export const readAsDataUrl = (file: File): Promise<string> =>
 /**
  * ファイルをAttachedFile形式に変換する
  * @throws {Error} ファイルサイズまたは形式が制限を超えている場合
- * @note プレビューURLは呼び出し側で URL.revokeObjectURL() を使って解放する必要があります
  */
 export const convertFileToAttachedFile = async (file: File): Promise<AttachedFile> => {
   if (file.size > ATTACHMENT_LIMITS.MAX_FILE_SIZE) {
@@ -45,7 +44,6 @@ export const convertFileToAttachedFile = async (file: File): Promise<AttachedFil
     type,
     size: file.size,
     data,
-    previewUrl: type.startsWith('image/') ? URL.createObjectURL(file) : undefined,
     createdAt: Date.now(),
   }
 }

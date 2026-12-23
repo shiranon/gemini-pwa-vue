@@ -8,7 +8,7 @@ const { useBackgroundUpload } = await import('~/composables/useBackgroundUpload'
 const { useCharacterCreation } = await import('~/composables/useCharacterCreation')
 const { useCharacterImages } = await import('~/composables/useCharacterImages')
 const { useCharacterList } = await import('~/composables/useCharacterList')
-const { useConfirmDialog } = await import('~/composables/useConfirmDialog')
+const { useDialogs } = await import('~/composables/useDialogs')
 const { useExpressionUpload } = await import('~/composables/useExpressionUpload')
 const { useOutfitImages } = await import('~/composables/useOutfitImages')
 const { useOutfits } = await import('~/composables/useOutfits')
@@ -16,7 +16,7 @@ const { useRecordForm } = await import('~/composables/useRecordForm')
 
 /** 画面の読み込みやwatchが終わるのを待つ */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 5))
-const showConfirm = mock(async (_message: string, _title: string) => true)
+const showConfirm = mock(async (_options: { message: string; title?: string }) => true)
 
 type Tree = { [name: string]: Tree | null }
 /** null はファイル、オブジェクトはフォルダ */
@@ -37,20 +37,19 @@ beforeEach(() => {
   pick(folder('空', {}))
 })
 
-describe('useConfirmDialog', () => {
+describe('useDialogs', () => {
   it('回答を返し、回答せずに閉じた場合はキャンセルとして扱う', async () => {
-    const dialog = withSetup(useConfirmDialog).result
+    const { confirmation, showConfirm: ask } = withSetup(useDialogs).result
 
-    const confirmed = dialog.showConfirm('削除しますか？', '削除')
-    expect([dialog.isConfirmOpen.value, dialog.confirmTitle.value, dialog.confirmMessage.value]).toEqual([true, '削除', '削除しますか？'])
-    dialog.answerConfirm(true)
-    dialog.isConfirmOpen.value = false
+    const confirmed = ask({ message: '削除しますか？', title: '削除' })
+    expect(confirmation).toMatchObject({ isOpen: true, options: { message: '削除しますか？', title: '削除' } })
+    await nextTick()
+    Object.assign(confirmation, { isConfirmed: true, isOpen: false })
     expect(await confirmed).toBe(true)
 
+    const dismissed = ask({ message: '削除しますか？', title: '削除' })
     await nextTick()
-    const dismissed = dialog.showConfirm('削除しますか？', '削除')
-    await nextTick()
-    dialog.isConfirmOpen.value = false
+    confirmation.isOpen = false
     expect(await dismissed).toBe(false)
   })
 })
@@ -90,7 +89,7 @@ describe('useCharacterList', () => {
 
     await list.confirmDelete(created(list.characters.value[0]))
     expect(list.characters.value.map((c) => c.name)).toEqual(['ボブ'])
-    expect(showConfirm).toHaveBeenLastCalledWith('「アリス」を削除しますか？関連する衣装と画像もすべて削除されます。', 'キャラクターの削除')
+    expect(showConfirm).toHaveBeenLastCalledWith({ message: '「アリス」を削除しますか？関連する衣装と画像もすべて削除されます。', title: 'キャラクターの削除' })
   })
 
   it('選択したキャラクターを一括削除し、選択モードを終える', async () => {
@@ -100,7 +99,7 @@ describe('useCharacterList', () => {
     list.toggleSelection(created(list.characters.value[1]).id)
     await list.confirmDeleteSelected()
 
-    expect(showConfirm.mock.calls[0]?.[0]).toStartWith('選択した2件の')
+    expect(showConfirm.mock.calls[0]?.[0].message).toStartWith('選択した2件の')
     expect(list.characters.value.map((c) => c.name)).toEqual(['ボブ'])
     expect([list.isSelectMode.value, list.selectedIds.value.size]).toEqual([false, 0])
   })
@@ -281,7 +280,7 @@ describe('useOutfits / useOutfitImages', () => {
     expect(images.selectedIds.value.size).toBe(2)
 
     await images.confirmDeleteSelected()
-    expect(showConfirm).toHaveBeenLastCalledWith('選択した2枚の画像を削除しますか？', '画像の一括削除')
+    expect(showConfirm).toHaveBeenLastCalledWith({ message: '選択した2枚の画像を削除しますか？', title: '画像の一括削除' })
     expect(images.images.value).toEqual([])
     expect(images.selectedIds.value.size).toBe(0)
   })

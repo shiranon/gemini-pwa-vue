@@ -5,7 +5,7 @@ import type { BackgroundImageRecord, DatabaseOperationResult } from '~/types/dat
 const findImage = mock(async (_category: string, _name: string): Promise<DatabaseOperationResult<BackgroundImageRecord | null>> => ({ success: true, data: null }))
 mock.module('~/lib/database', () => ({ dbGetBackgroundImageByNames: findImage }))
 
-const { extractBackgroundSelectionFromMessage, getBackgroundImageDataUrl, getLatestAssistantMessage } = await import('~/lib/backgroundManager')
+const { extractBackgroundSelectionFromMessage, getBackgroundImageDataUrl } = await import('~/lib/backgroundManager')
 
 const message = (overrides: Partial<ChatMessage> = {}): ChatMessage => ({ role: 'assistant', content: '', timestamp: 1, ...overrides })
 const functionResult = (result: unknown, name = 'manageBackground') => ({ name, args: {}, result })
@@ -64,17 +64,5 @@ describe('getBackgroundImageDataUrl', () => {
     expect(await getBackgroundImageDataUrl('屋外', '森')).not.toBeNull()
     findImage.mockResolvedValueOnce({ success: true, data: image('A'.repeat(13_107_201)) })
     expect(await getBackgroundImageDataUrl('屋外', '森')).toBeNull()
-  })
-})
-
-describe('getLatestAssistantMessage', () => {
-  it('最後の assistant メッセージを返す', () => {
-    const messages = [message({ content: '1' }), message({ content: '2' }), message({ content: '3', role: 'user' })]
-    expect(getLatestAssistantMessage(messages)?.content).toBe('2')
-  })
-
-  it('assistant メッセージがなければ null を返す', () => {
-    expect(getLatestAssistantMessage([message({ role: 'user' })])).toBeNull()
-    expect(getLatestAssistantMessage([])).toBeNull()
   })
 })
