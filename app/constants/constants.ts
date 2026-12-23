@@ -63,3 +63,6 @@ export const CHARSETS = {
  */
 
 export const PROFILE_NAME_MAX_LENGTH = 20 as const
+
+/** 最初から有効にしておく関数。types から参照できるよう、レジストリの defaultEnabled と同じ内容を書いている (一致はテストで確認) */
+export const DEFAULT_ENABLED_FUNCTION_TOOLS = ['getCurrentDateTime', 'rollDice'] as const

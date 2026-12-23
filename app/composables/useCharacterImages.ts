@@ -1,8 +1,13 @@
-import { computed, ref } from 'vue'
-import { useFolderUpload, type FolderStructure } from '~/composables/useFolderUpload'
-import { processFileOrAttachedFile, useImageUpload } from '~/composables/useImageUpload'
-import { IMAGE_LIMITS } from '~/constants/constants'
-import { createBulkImageUploader, createBulkOutfitUploader, type OnProgressCallback } from '~/lib/imageBulkUpload'
+import { useImageOperations } from '~/composables/useImageOperations'
+import {
+  createBulkImageUploader,
+  createBulkOutfitUploader,
+  uploadCharacterFolders,
+  type BulkUploadResult,
+  type CharacterUploadResult,
+  type OnProgressCallback,
+  type OutfitTarget,
+} from '~/lib/imageBulkUpload'
 import {
   dbCreateCharacter,
   dbCreateCharacterOutfit,
@@ -19,512 +24,91 @@ import {
   dbUpdateCharacterOutfit,
   dbUploadCharacterImage,
 } from '~/lib/database'
-import { useSettingsStore } from '~/stores/settings'
-import type { CharacterImageRecord, CharacterOutfitRecord, CharacterRecord, DatabaseOperationResult } from '~/types/database'
-import { logger } from '~/lib/logger'
+import { countImages, type FolderStructure, type OutfitStructure } from '~/lib/imageFolder'
+import type { CharacterOutfitRecord, CharacterRecord } from '~/types/database'
+
+const COMPONENT = 'useCharacterImages'
 
 /**
- * キャラクター画像管理Composable
+ * キャラクター画像管理Composable。
+ * 各操作は失敗しても例外を投げず、理由を error に入れて null / false / 空配列を返す
  */
 export function useCharacterImages() {
-  const isLoading = ref(false)
-  const error = ref<string | null>(null)
+  const { isLoading, error, imageUpload, run, runDb, saveImage } = useImageOperations(COMPONENT)
 
-  // 画像アップロード機能（設定に基づいて最適化を有効化）
-  const settingsStore = useSettingsStore()
-  const imageUpload = useImageUpload({
-    maxSize: IMAGE_LIMITS.MAX_FILE_SIZE,
-    allowedTypes: ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif'],
-    enableOptimization: settingsStore.settings.enableImageOptimization,
-    optimizationOptions: {
-      maxWidth: settingsStore.settings.maxImageWidth,
-      maxHeight: settingsStore.settings.maxImageHeight,
-      quality: settingsStore.settings.compressionQuality,
-      enableWebP: settingsStore.settings.enableWebPConversion,
-      webpQuality: settingsStore.settings.webpQuality,
-    },
-  })
+  const createCharacter = (name: string, description?: string) => runDb(() => dbCreateCharacter(name, description), 'キャラクターの作成に失敗しました', null)
+  const getCharacters = () => runDb(dbGetAllCharacters, 'キャラクター一覧の取得に失敗しました', [])
+  const updateCharacter = (id: string, updates: Partial<Pick<CharacterRecord, 'name' | 'description'>>) => runDb(() => dbUpdateCharacter(id, updates), 'キャラクターの更新に失敗しました', null)
+  const deleteCharacter = (id: string) => runDb(() => dbDeleteCharacter(id), 'キャラクターの削除に失敗しました', false)
 
-  // フォルダアップロード機能
-  const folderUpload = useFolderUpload()
+  const createOutfit = (characterId: string, name: string, description?: string) => runDb(() => dbCreateCharacterOutfit(characterId, name, description), '衣装の作成に失敗しました', null)
+  const getOutfits = (characterId: string) => runDb(() => dbGetCharacterOutfits(characterId), '衣装一覧の取得に失敗しました', [])
+  const updateOutfit = (id: string, updates: Partial<Pick<CharacterOutfitRecord, 'name' | 'description'>>) => runDb(() => dbUpdateCharacterOutfit(id, updates), '衣装の更新に失敗しました', null)
+  const deleteOutfit = (id: string) => runDb(() => dbDeleteCharacterOutfit(id), '衣装の削除に失敗しました', false)
 
-  // ============================================================================
-  // 共通ユーティリティ
-  // ============================================================================
+  const uploadImage = ({ characterId, outfitId }: OutfitTarget, expression: string, file: File) =>
+    saveImage(file, ({ base64, mimeType, size }) => dbUploadCharacterImage(characterId, outfitId, expression, base64, mimeType, size))
+  const deleteImage = (imageId: string) => runDb(() => dbDeleteCharacterImage(imageId), '画像の削除に失敗しました', false)
+  const getCharacterAllExpressions = (characterId: string) => runDb(() => dbGetCharacterAllImages(characterId), 'キャラクターの表情画像取得に失敗しました', [])
+  const getOutfitAllExpressions = ({ characterId, outfitId }: OutfitTarget) => runDb(() => dbGetOutfitImages(characterId, outfitId), '衣装の表情画像取得に失敗しました', [])
+  const getCharacterFirstImage = (characterId: string) => runDb(() => dbGetCharacterFirstImage(characterId), 'キャラクターの最初の画像取得に失敗しました', null)
+  const getCharacterImageByNames = (characterName: string, outfitName: string, expression: string) =>
+    runDb(() => dbGetCharacterImageByNames(characterName, outfitName, expression), 'キャラクター画像の取得に失敗しました', null)
 
-  /** データベース操作の共通エラーハンドリング */
-  const handleDatabaseOperation = async <T>(operation: () => Promise<DatabaseOperationResult<T>>, errorMessage: string, successLog?: string): Promise<T | null> => {
-    try {
-      isLoading.value = true
-      error.value = null
-
-      const result = await operation()
-      if (!result.success) {
-        error.value = result.error || errorMessage
-        return null
-      }
-
-      if (successLog) {
-        logger.info(successLog, { component: 'useCharacterImages' })
-      }
-      return result.data!
-    } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : errorMessage
-      error.value = errorMsg
-      logger.error(errorMessage, { component: 'useCharacterImages' }, err)
-      return null
-    } finally {
-      isLoading.value = false
-    }
+  /** 複数の画像を、ファイル名を表情名として保存する */
+  const bulkUploadExpressions = ({ characterId, outfitId }: OutfitTarget, files: File[], onProgress?: OnProgressCallback): Promise<BulkUploadResult> => {
+    const upload = createBulkImageUploader(imageUpload, (expression, { base64, mimeType, size }) => dbUploadCharacterImage(characterId, outfitId, expression, base64, mimeType, size), COMPONENT)
+    const errorMessage = '一括アップロードに失敗しました'
+    return run(() => upload(files, onProgress), errorMessage, { success: 0, failed: files.length, errors: [errorMessage] })
   }
 
-  /** 画像操作の統一エラーハンドリング */
-  const handleImageOperation = async <T>(operation: () => Promise<T>, errorMessage: string, successLog?: string, fallbackValue?: T): Promise<T | null> => {
-    try {
-      isLoading.value = true
-      error.value = null
+  const uploadOutfits = createBulkOutfitUploader(createOutfit, bulkUploadExpressions, COMPONENT)
 
-      const result = await operation()
-
-      if (successLog) {
-        logger.info(successLog, { component: 'useCharacterImages' })
-      }
-      return result
-    } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : errorMessage
-      error.value = errorMsg
-      logger.error(errorMessage, { component: 'useCharacterImages' }, err)
-      return fallbackValue ?? null
-    } finally {
-      isLoading.value = false
-    }
+  /** 既存キャラクターに、フォルダから読み取った衣装を追加する */
+  const bulkAddOutfits = (characterId: string, outfits: OutfitStructure[]): Promise<BulkUploadResult> => {
+    const errorMessage = '衣装一括追加に失敗しました'
+    return run(() => uploadOutfits(characterId, outfits), errorMessage, { success: 0, failed: countImages(outfits), errors: [errorMessage] })
   }
 
-  /** 一括操作の統一エラーハンドリング */
-  const handleBulkOperation = async <T>(operation: () => Promise<T>, errorMessage: string, fallbackValue: T): Promise<T> => {
-    try {
-      isLoading.value = true
-      error.value = null
-
-      const result = await operation()
-      return result
-    } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : errorMessage
-      error.value = errorMsg
-      logger.error(errorMessage, { component: 'useCharacterImages' }, err)
-      return fallbackValue
-    } finally {
-      isLoading.value = false
-    }
-  }
-
-  /** エラー状態をクリア */
-  const clearAllErrors = () => {
-    error.value = null
-    imageUpload.clearError()
-  }
-
-  // ============================================================================
-  // フォルダ一括アップロード
-  // ============================================================================
-
-  /** フォルダからキャラクターと衣装を一括作成・アップロード */
-  const bulkUploadFromFolder = async (
-    folderStructure: FolderStructure,
-    description?: string,
-    onProgress?: OnProgressCallback
-  ): Promise<{
-    character: CharacterRecord | null
-    success: number
-    failed: number
-    errors: string[]
-  }> => {
-    return handleBulkOperation(
+  /** フォルダからキャラクター・衣装・画像をまとめて作成する */
+  const bulkUploadFromFolder = (folder: FolderStructure, description?: string, onProgress?: OnProgressCallback): Promise<CharacterUploadResult<CharacterRecord>> => {
+    const errorMessage = 'フォルダ一括アップロードに失敗しました'
+    return run(
       async () => {
-        // 1. キャラクターを作成
-        const character = await createCharacter(folderStructure.characterName, description)
-        if (!character) {
-          throw new Error('キャラクターの作成に失敗しました')
-        }
-
-        // 2. 衣装と画像を一括アップロード（共通関数を使用）
-        const uploader = createBulkOutfitUploader(createOutfit, bulkUploadExpressions, 'useCharacterImages')
-        const result = await uploader(character.id, folderStructure.outfits, onProgress)
-
-        logger.info(`フォルダ一括アップロード完了: 成功${result.success}件、失敗${result.failed}件`, { component: 'useCharacterImages' })
-        return {
-          character,
-          success: result.success,
-          failed: result.failed,
-          errors: result.errors,
-        }
+        const character = await createCharacter(folder.characterName, description)
+        if (!character) throw new Error('キャラクターの作成に失敗しました')
+        return { character, ...(await uploadOutfits(character.id, folder.outfits, onProgress)) }
       },
-      'フォルダ一括アップロードに失敗しました',
-      {
-        character: null as CharacterRecord | null,
-        success: 0,
-        failed: folderStructure.outfits.reduce((sum, o) => sum + o.images.length, 0),
-        errors: ['フォルダ一括アップロードに失敗しました'],
-      }
+      errorMessage,
+      { character: null, success: 0, failed: countImages(folder.outfits), errors: [errorMessage] }
     )
   }
 
-  /** 既存キャラクターにフォルダから衣装を一括追加 */
-  const bulkAddOutfitsFromFolder = async (
-    characterId: string,
-    folderStructure: FolderStructure
-  ): Promise<{
-    success: number
-    failed: number
-    errors: string[]
-  }> => {
-    return handleBulkOperation(
-      async () => {
-        // 衣装と画像を一括アップロード（共通関数を使用）
-        const uploader = createBulkOutfitUploader(createOutfit, bulkUploadExpressions, 'useCharacterImages')
-        const result = await uploader(characterId, folderStructure.outfits)
-
-        logger.info(`衣装一括追加完了: 成功${result.success}件、失敗${result.failed}件`, { component: 'useCharacterImages' })
-        return result
-      },
-      '衣装一括追加に失敗しました',
-      {
-        success: 0,
-        failed: folderStructure.outfits.reduce((sum, o) => sum + o.images.length, 0),
-        errors: ['衣装一括追加に失敗しました'],
-      }
-    )
-  }
-
-  /** 複数キャラクターを一括アップロード */
-  const bulkUploadMultipleCharacters = async (
-    folderStructures: FolderStructure[],
-    onProgress?: OnProgressCallback
-  ): Promise<{
-    characters: CharacterRecord[]
-    totalSuccess: number
-    totalFailed: number
-    errors: string[]
-  }> => {
-    return handleBulkOperation(
-      async () => {
-        const characters: CharacterRecord[] = []
-        let totalSuccess = 0
-        let totalFailed = 0
-        const errors: string[] = []
-        const grandTotal = folderStructures.reduce((sum, s) => sum + s.outfits.reduce((oSum, o) => oSum + o.images.length, 0), 0)
-        let processedOffset = 0
-
-        for (const structure of folderStructures) {
-          const currentOffset = processedOffset
-          const structureImageCount = structure.outfits.reduce((sum, o) => sum + o.images.length, 0)
-          const result = await bulkUploadFromFolder(structure, undefined, (current, _total) => {
-            onProgress?.(currentOffset + current, grandTotal)
-          })
-          processedOffset += structureImageCount
-          if (result.character) {
-            characters.push(result.character)
-          }
-          totalSuccess += result.success
-          totalFailed += result.failed
-          errors.push(...result.errors)
-        }
-
-        logger.info(`複数キャラクター一括アップロード完了: ${characters.length}キャラクター、成功${totalSuccess}件、失敗${totalFailed}件`, { component: 'useCharacterImages' })
-        return { characters, totalSuccess, totalFailed, errors }
-      },
-      '複数キャラクター一括アップロードに失敗しました',
-      {
-        characters: [] as CharacterRecord[],
-        totalSuccess: 0,
-        totalFailed: folderStructures.reduce((sum, s) => sum + s.outfits.reduce((oSum, o) => oSum + o.images.length, 0), 0),
-        errors: ['複数キャラクター一括アップロードに失敗しました'],
-      }
-    )
-  }
-
-  // ============================================================================
-  // キャラクター管理
-  // ============================================================================
-
-  /** キャラクターを作成 */
-  const createCharacter = async (name: string, description?: string): Promise<CharacterRecord | null> => {
-    return handleDatabaseOperation(() => dbCreateCharacter(name, description), 'キャラクターの作成に失敗しました', `キャラクターを作成: ${name}`)
-  }
-
-  /** 全キャラクターを取得 */
-  const getCharacters = async (): Promise<CharacterRecord[]> => {
-    const result = await handleDatabaseOperation(() => dbGetAllCharacters(), 'キャラクター一覧の取得に失敗しました')
-    return result || []
-  }
-
-  /** キャラクターを更新 */
-  const updateCharacter = async (id: string, updates: Partial<Pick<CharacterRecord, 'name' | 'description'>>): Promise<CharacterRecord | null> => {
-    return handleDatabaseOperation(() => dbUpdateCharacter(id, updates), 'キャラクターの更新に失敗しました', `キャラクターを更新: ${id}`)
-  }
-
-  /** キャラクターを削除 */
-  const deleteCharacter = async (id: string): Promise<boolean> => {
-    const result = await handleDatabaseOperation(() => dbDeleteCharacter(id), 'キャラクターの削除に失敗しました', `キャラクターを削除: ${id}`)
-    return result !== null
-  }
-
-  // ============================================================================
-  // 衣装管理
-  // ============================================================================
-
-  /** 衣装を作成 */
-  const createOutfit = async (characterId: string, name: string, description?: string): Promise<CharacterOutfitRecord | null> => {
-    return handleDatabaseOperation(() => dbCreateCharacterOutfit(characterId, name, description), '衣装の作成に失敗しました', `衣装を作成: ${name}`)
-  }
-
-  /** キャラクターの衣装一覧を取得 */
-  const getOutfits = async (characterId: string): Promise<CharacterOutfitRecord[]> => {
-    const result = await handleDatabaseOperation(() => dbGetCharacterOutfits(characterId), '衣装一覧の取得に失敗しました')
-    return result || []
-  }
-
-  /** 衣装を更新 */
-  const updateOutfit = async (id: string, updates: Partial<Pick<CharacterOutfitRecord, 'name' | 'description'>>): Promise<CharacterOutfitRecord | null> => {
-    return handleDatabaseOperation(() => dbUpdateCharacterOutfit(id, updates), '衣装の更新に失敗しました', `衣装を更新: ${id}`)
-  }
-
-  /** 衣装を削除 */
-  const deleteOutfit = async (id: string): Promise<boolean> => {
-    const result = await handleDatabaseOperation(() => dbDeleteCharacterOutfit(id), '衣装の削除に失敗しました', `衣装を削除: ${id}`)
-    return result !== null
-  }
-
-  // ============================================================================
-  // 画像管理
-  // ============================================================================
-
-  /** 画像をアップロード */
-  const uploadImage = async (characterId: string, outfitId: string, expression: string, file: File | import('~/types/chat').AttachedFile): Promise<CharacterImageRecord | null> => {
-    return handleImageOperation(
-      async () => {
-        // 共通関数を使用してFileまたはAttachedFileを処理
-        const { base64, mimeType, size } = await processFileOrAttachedFile(file, imageUpload.uploadImage)
-
-        const result = await dbUploadCharacterImage(characterId, outfitId, expression, base64, mimeType, size)
-        if (!result.success) {
-          throw new Error(result.error || '画像のアップロードに失敗しました')
-        }
-
-        return result.data!
-      },
-      '画像のアップロードに失敗しました',
-      `画像をアップロード: ${expression}`
-    )
-  }
-
-  /** 画像を削除 */
-  const deleteImage = async (imageId: string): Promise<boolean> => {
-    const result = await handleImageOperation(
-      async () => {
-        const result = await dbDeleteCharacterImage(imageId)
-        if (!result.success) {
-          throw new Error(result.error || '画像の削除に失敗しました')
-        }
-        return true
-      },
-      '画像の削除に失敗しました',
-      `画像を削除: ${imageId}`,
-      false
-    )
-    return result ?? false
-  }
-
-  /** キャラクターの全てのexpression画像を取得 */
-  const getCharacterAllExpressions = async (characterId: string): Promise<CharacterImageRecord[]> => {
-    const result = await handleImageOperation(
-      async () => {
-        // 単一クエリでキャラクターの全画像を取得
-        const imagesResult = await dbGetCharacterAllImages(characterId)
-        if (!imagesResult.success || !imagesResult.data) {
-          throw new Error(imagesResult.error || '画像の取得に失敗しました')
-        }
-
-        return imagesResult.data
-      },
-      'キャラクターの表情画像取得に失敗しました',
-      `キャラクターの全表情画像を取得: ${characterId}`,
-      []
-    )
-    return result ?? []
-  }
-
-  /** キャラクターの衣装の全てのexpression画像を取得 */
-  const getOutfitAllExpressions = async (characterId: string, outfitId: string): Promise<CharacterImageRecord[]> => {
-    const result = await handleImageOperation(
-      async () => {
-        const result = await dbGetOutfitImages(characterId, outfitId)
-        if (!result.success) {
-          throw new Error(result.error || '衣装の表情画像取得に失敗しました')
-        }
-        return result.data || []
-      },
-      '衣装の表情画像取得に失敗しました',
-      `衣装の全表情画像を取得: ${outfitId}`,
-      []
-    )
-    return result ?? []
-  }
-
-  /** 指定したexpression画像を削除 */
-  const deleteExpressionImage = async (characterId: string, outfitId: string, expression: string): Promise<boolean> => {
-    const result = await handleImageOperation(
-      async () => {
-        // 該当する画像を検索
-        const imagesResult = await dbGetOutfitImages(characterId, outfitId)
-        if (!imagesResult.success || !imagesResult.data) {
-          throw new Error(imagesResult.error || '画像の検索に失敗しました')
-        }
-
-        const targetImage = imagesResult.data.find((img) => img.expression === expression)
-        if (!targetImage) {
-          throw new Error('指定された表情の画像が見つかりません')
-        }
-
-        const result = await dbDeleteCharacterImage(targetImage.id)
-        if (!result.success) {
-          throw new Error(result.error || '画像の削除に失敗しました')
-        }
-
-        return true
-      },
-      '表情画像の削除に失敗しました',
-      `表情画像を削除: ${expression}`,
-      false
-    )
-    return result ?? false
-  }
-
-  /** 複数ファイル選択で一気にアップロード */
-  const bulkUploadExpressions = async (characterId: string, outfitId: string, files: File[], onProgress?: OnProgressCallback): Promise<{ success: number; failed: number; errors: string[] }> => {
-    return handleBulkOperation(
-      async () => {
-        // 共通のバルクアップローダーを使用
-        const uploader = createBulkImageUploader(
-          imageUpload,
-          (imageName, base64, mimeType, size) => dbUploadCharacterImage(characterId, outfitId, imageName, base64, mimeType, size),
-          'useCharacterImages'
-        )
-
-        return await uploader(files, onProgress)
-      },
-      '一括アップロードに失敗しました',
-      { success: 0, failed: files.length, errors: ['一括アップロードに失敗しました'] }
-    )
-  }
-
-  /** キャラクターの最初の画像を取得（最適化版） */
-  const getCharacterFirstImage = async (characterId: string): Promise<CharacterImageRecord | null> => {
-    const result = await handleImageOperation(
-      async () => {
-        // 最適化されたデータベース関数を使用して最初の画像のみを取得
-        const imageResult = await dbGetCharacterFirstImage(characterId)
-        if (!imageResult.success) {
-          throw new Error(imageResult.error || 'キャラクターの最初の画像取得に失敗しました')
-        }
-        return imageResult.data
-      },
-      'キャラクターの最初の画像取得に失敗しました',
-      `キャラクターの最初の画像を取得: ${characterId}`,
-      null
-    )
-    return result ?? null
-  }
-
-  /** キャラクター名、衣装名、表情から画像を取得（最適化版） */
-  const getCharacterImageByNames = async (characterName: string, outfitName: string, expression: string): Promise<CharacterImageRecord | null> => {
-    const result = await handleImageOperation(
-      async () => {
-        // 最適化されたデータベース関数を使用
-        const imageResult = await dbGetCharacterImageByNames(characterName, outfitName, expression)
-        if (!imageResult.success) {
-          throw new Error(imageResult.error || 'キャラクター画像の取得に失敗しました')
-        }
-        return imageResult.data
-      },
-      'キャラクター画像の取得に失敗しました',
-      `キャラクター画像を取得: ${characterName}/${outfitName}/${expression}`,
-      null
-    )
-    return result ?? null
-  }
-
-  /** キャラクター別に画像をグループ化して取得 */
-  const getImagesGroupedByCharacter = async (): Promise<Record<string, CharacterImageRecord[]>> => {
-    const result = await handleImageOperation(
-      async () => {
-        // 全キャラクターを取得
-        const charactersResult = await dbGetAllCharacters()
-        if (!charactersResult.success || !charactersResult.data) {
-          throw new Error(charactersResult.error || 'キャラクター一覧の取得に失敗しました')
-        }
-
-        // 各キャラクターの画像を並列で取得（エラーハンドリング付き）
-        const results = await Promise.allSettled(
-          charactersResult.data.map(async (character) => ({
-            name: character.name,
-            images: await getCharacterAllExpressions(character.id),
-          }))
-        )
-
-        // 成功した結果のみを抽出し、画像が存在するキャラクターのみをグループ化
-        const characterGroups: Record<string, CharacterImageRecord[]> = Object.fromEntries(
-          results
-            .filter((result): result is PromiseFulfilledResult<{ name: string; images: CharacterImageRecord[] }> => result.status === 'fulfilled' && result.value.images.length > 0)
-            .map((result) => [result.value.name, result.value.images])
-        )
-
-        return characterGroups
-      },
-      'キャラクター別画像の取得に失敗しました',
-      'キャラクター別画像を取得',
-      {}
-    )
-    return result ?? {}
-  }
+  const bulkUploadMultipleCharacters = (folders: FolderStructure[], onProgress?: OnProgressCallback) =>
+    uploadCharacterFolders(folders, (folder, onFolderProgress) => bulkUploadFromFolder(folder, undefined, onFolderProgress), onProgress)
 
   return {
-    // 状態
-    isLoading: computed(() => isLoading.value),
-    error: computed(() => error.value),
-
-    // キャラクター管理
+    isLoading,
+    error,
     createCharacter,
     getCharacters,
     updateCharacter,
     deleteCharacter,
-
-    // 衣装管理
     createOutfit,
     getOutfits,
     updateOutfit,
     deleteOutfit,
-
-    // 画像管理
     uploadImage,
     deleteImage,
-
-    // 要求された機能
     getCharacterAllExpressions,
     getOutfitAllExpressions,
-    deleteExpressionImage,
-    bulkUploadExpressions,
-    getImagesGroupedByCharacter,
     getCharacterFirstImage,
     getCharacterImageByNames,
-
-    // フォルダ一括アップロード
+    bulkUploadExpressions,
+    bulkAddOutfits,
     bulkUploadFromFolder,
-    bulkAddOutfitsFromFolder,
     bulkUploadMultipleCharacters,
-    folderUpload,
-
-    // ユーティリティ
-    clearAllErrors,
   }
 }
+
+export type CharacterImages = ReturnType<typeof useCharacterImages>

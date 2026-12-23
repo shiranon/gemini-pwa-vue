@@ -7,35 +7,35 @@
       <h3 class="text-foreground text-base font-semibold">チャット固有のシステムプロンプト</h3>
       <div class="flex gap-2">
         <Button
-          v-if="!chatStore.isEditingSystemPrompt"
+          v-if="!isEditing"
           size="sm"
           variant="outline"
-          @click="startEdit()"
+          @click="startEdit"
         >
           編集
         </Button>
         <template v-else>
           <Button
             size="sm"
-            :disabled="savingPrompt"
-            @click="savePrompt()"
+            :disabled="isSaving"
+            @click="savePrompt"
           >
             保存
           </Button>
           <Button
             size="sm"
             variant="ghost"
-            :disabled="savingPrompt"
-            @click="cancelEdit()"
+            :disabled="isSaving"
+            @click="isEditing = false"
           >
             キャンセル
           </Button>
         </template>
       </div>
     </div>
-    <div v-if="chatStore.isEditingSystemPrompt">
+    <div v-if="isEditing">
       <Textarea
-        v-model="localPrompt"
+        v-model="draft"
         :rows="6"
         placeholder="このチャット用の役割や方針を記述..."
         class="max-h-[60vh] w-full resize-none overflow-y-auto"
@@ -45,67 +45,45 @@
       v-else
       class="border-border bg-muted text-foreground rounded-md border p-3 whitespace-pre-wrap"
     >
-      {{ chatStore.systemPrompt.slice(0, 100) + (chatStore.systemPrompt.length > 100 ? '...' : '') || '（未設定）' }}
+      {{ excerpt || '（未設定）' }}
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onUnmounted } from 'vue'
-import { onBeforeRouteLeave } from 'vue-router'
-import { useChatStore } from '~/stores/chat'
-import { useSettingsStore } from '~/stores/settings'
+import { computed, ref, watch } from 'vue'
 import { Button } from '~/components/ui/button'
 import { Textarea } from '~/components/ui/textarea'
+import { useChatStore } from '~/stores/chat'
+import { useSettingsStore } from '~/stores/settings'
+
+const EXCERPT_LENGTH = 100
 
 const chatStore = useChatStore()
 const settingsStore = useSettingsStore()
 
-const localPrompt = ref('')
-const savingPrompt = ref(false)
+const isEditing = ref(false)
+const isSaving = ref(false)
+const draft = ref('')
 
-// システムプロンプト編集関連の関数
-watch(
-  () => chatStore.currentSession?.id,
-  () => {
-    localPrompt.value = chatStore.systemPrompt || ''
-  },
-  { immediate: true }
-)
+const excerpt = computed(() => chatStore.systemPrompt.slice(0, EXCERPT_LENGTH) + (chatStore.systemPrompt.length > EXCERPT_LENGTH ? '...' : ''))
 
 const startEdit = () => {
-  localPrompt.value = chatStore.systemPrompt || ''
-  chatStore.startEditingSystemPrompt()
-}
-
-const cancelEdit = () => {
-  chatStore.cancelEditingSystemPrompt()
-  localPrompt.value = chatStore.systemPrompt || ''
+  draft.value = chatStore.systemPrompt
+  isEditing.value = true
 }
 
 const savePrompt = async () => {
-  if (!chatStore.currentSession) return
-  try {
-    savingPrompt.value = true
-    await chatStore.saveSystemPrompt(localPrompt.value)
-  } finally {
-    savingPrompt.value = false
-  }
+  chatStore.setSystemPrompt(draft.value)
+  isSaving.value = true
+  await chatStore.saveSession()
+  isSaving.value = false
+  isEditing.value = false
 }
 
-// クリーンアップ関数
-const cleanup = () => {
-  if (chatStore.isEditingSystemPrompt) {
-    chatStore.cancelEditingSystemPrompt()
-  }
-  // ローカル状態もクリーンアップしてメモリリークを防ぐ
-  localPrompt.value = ''
-  savingPrompt.value = false
-}
-
-// ページ遷移時に編集状態をリセット
-onBeforeRouteLeave(cleanup)
-
-// コンポーネントアンマウント時にもクリーンアップ
-onUnmounted(cleanup)
+// 編集中の内容を、別のチャットに保存しないようにする
+watch(
+  () => chatStore.sessionId,
+  () => (isEditing.value = false)
+)
 </script>

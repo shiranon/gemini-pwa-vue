@@ -65,7 +65,9 @@ describe('parseMarkdown', () => {
     expect(nodes[0]?.type).toBe('paragraph')
     if (nodes[0]?.type === 'paragraph') {
       const link = nodes[0]?.children.find((child) => child.type === 'link')
-      expect(link).toMatchObject({ href: 'https://example.computer.dev/foo/bar?x=1#frag' })
+      expect(link).toMatchObject({
+        href: 'https://example.computer.dev/foo/bar?x=1#frag',
+      })
     }
   })
 
@@ -79,4 +81,28 @@ describe('parseMarkdown', () => {
       expect(link).toMatchObject({ href: '/guide/start?from=chat#section' })
     }
   })
+
+  it('受信途中のどの時点でも、危険なURLを含むノードを作らない', () => {
+    const markdown = [
+      '[a](javascript:alert(1)) ![b](JAVASCRIPT:alert(1) "t") <vbscript:x>',
+      '- [c][1]\n- [d](data:text/html,x)\n\n> [e](//example.org/x) ![f](https://example.org/a.png)',
+      '[1]: javascript:alert(1)',
+    ].join('\n\n')
+
+    const urls = Array.from(markdown, (_, index) => JSON.stringify(parseMarkdown(markdown.slice(0, index + 1)))).flatMap((json) =>
+      Array.from(json.matchAll(/"(?:href|src)":"([^"]*)"/g), ([, url]) => url)
+    )
+
+    expect(urls.length).toBeGreaterThan(0)
+    expect(urls.filter((url) => !/^(?:https?:\/\/|\/|#)/.test(url ?? ''))).toEqual([])
+  })
+
+  it('とても長い入力も解析できる', () => {
+    const nodes = parseMarkdown('**a** ![C-](:character/A/B/C "image") (!BG: background/D/E)\n\n'.repeat(5000))
+    expect(nodes).toHaveLength(5000)
+  })
+})
+
+it('http://example.com へのリンクを相対リンクにしない', () => {
+  expect(parseMarkdown('[a](http://example.com/x)')).toMatchObject([{ children: [{ type: 'link', href: 'http://example.com/x' }] }])
 })

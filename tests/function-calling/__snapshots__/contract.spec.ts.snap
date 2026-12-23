@@ -1,0 +1,2562 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`関数の定義 AIに渡す宣言と画面に出す説明が変わらない 1`] = `
+[
+  {
+    "declaration": {
+      "description": "現在の日付と時刻をJST（日本標準時）で取得します。年月日、曜日、時分秒、タイムゾーン情報を返します。",
+      "name": "getCurrentDateTime",
+      "parameters": {
+        "properties": {},
+        "type": "OBJECT",
+      },
+    },
+    "meta": {
+      "argsHint": "引数は不要です。",
+      "category": "datetime",
+      "defaultEnabled": true,
+      "description": "JSTの現在日時と曜日、タイムゾーンを返します。",
+      "displayName": "現在時刻を取得",
+      "id": "getCurrentDateTime",
+      "tags": [
+        "time",
+        "date",
+        "jst",
+      ],
+    },
+  },
+  {
+    "declaration": {
+      "description": "ダイスロールを実行します。「(個数)d(面数)+(補正値)」の形式でダイス式を指定してください。例: 1d6, 2d10+5",
+      "name": "rollDice",
+      "parameters": {
+        "properties": {
+          "expression": {
+            "description": "ダイスロールの式。「(個数)d(面数)+(補正値)」の形式。例: 1d6, 2d10+5",
+            "type": "STRING",
+          },
+        },
+        "required": [
+          "expression",
+        ],
+        "type": "OBJECT",
+      },
+    },
+    "meta": {
+      "argsHint": "expression（例: 1d6, 2d10+5）",
+      "category": "game",
+      "defaultEnabled": true,
+      "description": "指定したダイス式で乱数を生成し結果を返します。",
+      "displayName": "ダイスロール",
+      "id": "rollDice",
+      "tags": [
+        "dice",
+        "random",
+      ],
+    },
+  },
+  {
+    "declaration": {
+      "description": "タイマーを管理します。開始、確認、停止の操作が可能です。",
+      "name": "manageTimer",
+      "parameters": {
+        "properties": {
+          "action": {
+            "description": "実行するアクション。「start」でタイマー開始、「check」で状態確認、「stop」で停止",
+            "enum": [
+              "start",
+              "check",
+              "stop",
+            ],
+            "type": "STRING",
+          },
+          "durationMinutes": {
+            "description": "タイマーの期間（分単位）。startアクションで必須",
+            "type": "NUMBER",
+          },
+          "timerName": {
+            "description": "タイマーを識別するための一意の名前",
+            "type": "STRING",
+          },
+        },
+        "required": [
+          "action",
+          "timerName",
+        ],
+        "type": "OBJECT",
+      },
+    },
+    "meta": {
+      "argsHint": "action, timerName, durationMinutes(optional) - start / check / stop",
+      "category": "utility",
+      "contextHint": "アプリ内のメモリ(Map)でタイマーを保持します。",
+      "defaultEnabled": false,
+      "description": "タイマーの開始・確認・停止を行います。",
+      "displayName": "タイマー管理",
+      "id": "manageTimer",
+      "tags": [
+        "timer",
+        "time-management",
+      ],
+    },
+  },
+  {
+    "declaration": {
+      "description": "現在のチャットセッションに紐づく永続メモリを管理します。キーと値のペアを追加、取得、削除、一覧表示が可能です。",
+      "name": "managePersistentMemory",
+      "parameters": {
+        "properties": {
+          "action": {
+            "description": "実行するアクション。add（追加）、get（取得）、delete（削除）、list（一覧表示）のいずれか",
+            "enum": [
+              "add",
+              "get",
+              "delete",
+              "list",
+            ],
+            "type": "STRING",
+          },
+          "key": {
+            "description": "操作対象のキー（add、get、delete時に必須）",
+            "type": "STRING",
+          },
+          "value": {
+            "description": "保存する値（add時に必須）。文字列、数値、真偽値など任意の型の値を文字列として保存",
+            "type": "STRING",
+          },
+        },
+        "required": [
+          "action",
+        ],
+        "type": "OBJECT",
+      },
+    },
+    "meta": {
+      "argsHint": "action, key(optional), value(optional) - add/get/delete/list",
+      "category": "utility",
+      "contextHint": "persistentMemory にキーと値のペアを保存します。",
+      "defaultEnabled": false,
+      "description": "チャットセッションの永続メモリを管理します。",
+      "displayName": "永続メモリ管理",
+      "id": "managePersistentMemory",
+      "tags": [
+        "memory",
+        "persistent",
+        "storage",
+      ],
+    },
+  },
+  {
+    "declaration": {
+      "description": "キャラクターのステータス（HP, MPなど）を管理します。設定、増加、減少、取得の操作が可能です。",
+      "name": "manageCharacterStatus",
+      "parameters": {
+        "properties": {
+          "action": {
+            "description": "実行するアクション。「set」で設定、「increase」で増加、「decrease」で減少、「get」で取得",
+            "enum": [
+              "set",
+              "increase",
+              "decrease",
+              "get",
+            ],
+            "type": "STRING",
+          },
+          "characterName": {
+            "description": "操作対象のキャラクター名",
+            "type": "STRING",
+          },
+          "statusKey": {
+            "description": "操作対象のステータス名（例: "HP", "MP", "ATK", "DEF"）",
+            "type": "STRING",
+          },
+          "value": {
+            "description": "set、increase、decreaseアクションで使用する数値",
+            "type": "NUMBER",
+          },
+        },
+        "required": [
+          "characterName",
+          "action",
+          "statusKey",
+        ],
+        "type": "OBJECT",
+      },
+    },
+    "meta": {
+      "argsHint": "characterName, action, statusKey, value(optional) - set / increase / decrease / get",
+      "category": "game",
+      "contextHint": "persistentMemory.character<Name> にステータスを保存します。",
+      "defaultEnabled": false,
+      "description": "キャラクターのHP/MPなどのステータスを設定・増減・取得します。",
+      "displayName": "ステータス管理",
+      "id": "manageCharacterStatus",
+      "tags": [
+        "status",
+        "character",
+      ],
+    },
+  },
+  {
+    "declaration": {
+      "description": "キャラクターの所持品を管理します。追加、削除、確認の操作が可能です。",
+      "name": "manageInventory",
+      "parameters": {
+        "properties": {
+          "action": {
+            "description": "実行するアクション。「add」で追加、「remove」で削除、「check」で確認",
+            "enum": [
+              "add",
+              "remove",
+              "check",
+            ],
+            "type": "STRING",
+          },
+          "characterName": {
+            "description": "操作対象のキャラクター名",
+            "type": "STRING",
+          },
+          "itemName": {
+            "description": "操作対象のアイテム名",
+            "type": "STRING",
+          },
+          "quantity": {
+            "description": "add、removeアクションで使用する個数（デフォルト: 1）",
+            "type": "NUMBER",
+          },
+        },
+        "required": [
+          "characterName",
+          "action",
+          "itemName",
+        ],
+        "type": "OBJECT",
+      },
+    },
+    "meta": {
+      "argsHint": "characterName, action, itemName, quantity(optional) - add / remove / check",
+      "category": "game",
+      "contextHint": "persistentMemory.inventories 内に所持品を記録します。",
+      "defaultEnabled": false,
+      "description": "キャラクターの所持品を追加・削除・確認します。",
+      "displayName": "インベントリ管理",
+      "id": "manageInventory",
+      "tags": [
+        "inventory",
+        "items",
+      ],
+    },
+  },
+  {
+    "declaration": {
+      "description": "物語のシーン（場所、時間、雰囲気など）を管理します。シーンの設定、取得、新しいシーンへの移行、前のシーンへの戻りが可能です。",
+      "name": "manageScene",
+      "parameters": {
+        "properties": {
+          "action": {
+            "description": "実行するアクション。get（取得）、set（設定）、push（新しいシーンに移行）、pop（前のシーンに戻る）のいずれか",
+            "enum": [
+              "get",
+              "set",
+              "push",
+              "pop",
+            ],
+            "type": "STRING",
+          },
+          "location": {
+            "description": "場所名",
+            "type": "STRING",
+          },
+          "mood": {
+            "description": "雰囲気",
+            "enum": [
+              "sweet",
+              "calm",
+              "tense",
+              "dark",
+              "mysterious",
+              "romantic",
+              "action",
+              "dramatic",
+            ],
+            "type": "STRING",
+          },
+          "notes": {
+            "description": "その他のメモや詳細情報",
+            "type": "STRING",
+          },
+          "pov": {
+            "description": "視点",
+            "enum": [
+              "first",
+              "third",
+            ],
+            "type": "STRING",
+          },
+          "sceneId": {
+            "description": "シーンを識別するための一意のID",
+            "type": "STRING",
+          },
+          "timeOfDay": {
+            "description": "時間帯",
+            "enum": [
+              "morning",
+              "noon",
+              "evening",
+              "night",
+            ],
+            "type": "STRING",
+          },
+        },
+        "required": [
+          "action",
+        ],
+        "type": "OBJECT",
+      },
+    },
+    "meta": {
+      "argsHint": "action, location, timeOfDay, mood, pov, notes(optional) - get/set/push/pop",
+      "category": "story",
+      "contextHint": "persistentMemory.sceneStack にシーン履歴を保存します。",
+      "defaultEnabled": false,
+      "description": "物語のシーン（場所、時間、雰囲気など）を管理します。",
+      "displayName": "シーン管理",
+      "id": "manageScene",
+      "tags": [
+        "scene",
+        "location",
+        "mood",
+        "story",
+      ],
+    },
+  },
+  {
+    "declaration": {
+      "description": "物語のフラグやカウンターを管理します。フラグの設定・取得・切り替え、カウンターの増減、削除が可能です。",
+      "name": "manageFlags",
+      "parameters": {
+        "properties": {
+          "action": {
+            "description": "実行するアクション。set（設定）、get（取得）、toggle（切り替え）、increase（増加）、decrease（減少）、delete（削除）のいずれか",
+            "enum": [
+              "set",
+              "get",
+              "toggle",
+              "increase",
+              "decrease",
+              "delete",
+            ],
+            "type": "STRING",
+          },
+          "key": {
+            "description": "フラグを識別するための一意のキー",
+            "type": "STRING",
+          },
+          "ttlMinutes": {
+            "description": "フラグが自動的に消滅するまでの時間（分単位）。省略可能",
+            "type": "NUMBER",
+          },
+          "value": {
+            "description": "set、increase、decreaseで使用する値。setの場合は任意の型、increase/decreaseの場合は数値である必要があります",
+            "type": "STRING",
+          },
+        },
+        "required": [
+          "action",
+          "key",
+        ],
+        "type": "OBJECT",
+      },
+    },
+    "meta": {
+      "argsHint": "action, key, value(optional), ttlMinutes(optional) - set / get / toggle / increase / decrease / delete",
+      "category": "story",
+      "contextHint": "persistentMemory にフラグとカウンターを保存します。",
+      "defaultEnabled": false,
+      "description": "物語のフラグやカウンターを管理します。フラグの設定・取得・切り替え、カウンターの増減、削除が可能です。",
+      "displayName": "フラグ管理",
+      "id": "manageFlags",
+      "tags": [
+        "flags",
+        "counters",
+        "story",
+        "state",
+      ],
+    },
+  },
+  {
+    "declaration": {
+      "description": "ゲーム内の経過日数を管理します。日数の経過、現在の日数取得が可能です。",
+      "name": "manageGameDate",
+      "parameters": {
+        "properties": {
+          "action": {
+            "description": "実行するアクション（"passDays": 日数を経過させる、"getCurrentDay": 現在の日数を取得する）",
+            "enum": [
+              "passDays",
+              "getCurrentDay",
+            ],
+            "type": "STRING",
+          },
+          "days": {
+            "description": "経過させる日数（passDaysアクション時のみ使用、デフォルト: 1）",
+            "minimum": 1,
+            "type": "NUMBER",
+          },
+        },
+        "required": [
+          "action",
+        ],
+        "type": "OBJECT",
+      },
+    },
+    "meta": {
+      "argsHint": "action, days(optional) - passDays / getCurrentDay",
+      "category": "game",
+      "contextHint": "persistentMemory.gameDay にゲーム日数を保存します。",
+      "defaultEnabled": false,
+      "description": "ゲーム内の経過日数を管理します。日数の経過、現在の日数取得が可能です。",
+      "displayName": "ゲーム日数管理",
+      "id": "manageGameDate",
+      "tags": [
+        "date",
+        "time",
+        "game-progress",
+      ],
+    },
+  },
+  {
+    "declaration": {
+      "description": "指定された範囲内のランダムな整数を生成します。最小値、最大値、生成個数を指定できます。",
+      "name": "getRandomInteger",
+      "parameters": {
+        "properties": {
+          "count": {
+            "description": "生成する乱数の個数（デフォルト: 1、最大: 100）",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "NUMBER",
+          },
+          "max": {
+            "description": "乱数の最大値（整数）",
+            "type": "NUMBER",
+          },
+          "min": {
+            "description": "乱数の最小値（整数）",
+            "type": "NUMBER",
+          },
+        },
+        "required": [
+          "min",
+          "max",
+        ],
+        "type": "OBJECT",
+      },
+    },
+    "meta": {
+      "argsHint": "min, max, count(optional) - 範囲内のランダム整数を生成",
+      "category": "utility",
+      "contextHint": "ゲームやシミュレーションで使用される乱数生成機能です。",
+      "defaultEnabled": false,
+      "description": "指定された範囲内のランダムな整数を生成します。最小値、最大値、生成個数を指定できます。",
+      "displayName": "ランダム整数生成",
+      "id": "getRandomInteger",
+      "tags": [
+        "random",
+        "number",
+        "generator",
+      ],
+    },
+  },
+  {
+    "declaration": {
+      "description": "提供されたリストの中からランダムに項目を選択します。選択する個数も指定可能で、重複を許可して選択します。",
+      "name": "getRandomChoice",
+      "parameters": {
+        "properties": {
+          "choiceCount": {
+            "description": "選択する項目の個数（デフォルト: 1、最大: 100）",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "INTEGER",
+          },
+          "choiceList": {
+            "description": "選択肢となる配列",
+            "items": {
+              "type": "STRING",
+            },
+            "type": "ARRAY",
+          },
+        },
+        "required": [
+          "choiceList",
+        ],
+        "type": "OBJECT",
+      },
+    },
+    "meta": {
+      "argsHint": "choiceList, choiceCount(optional) - 配列からランダムに項目を選択",
+      "category": "utility",
+      "contextHint": "選択肢の配列からランダムに項目を選ぶ機能です。ゲームや意思決定支援で使用されます。",
+      "defaultEnabled": false,
+      "description": "提供されたリストの中からランダムに項目を選択します。選択する個数も指定可能で、重複を許可して選択します。",
+      "displayName": "ランダム選択",
+      "id": "getRandomChoice",
+      "tags": [
+        "random",
+        "choice",
+        "selection",
+      ],
+    },
+  },
+  {
+    "declaration": {
+      "description": "指定された条件でランダムな文字列を生成します。文字の種類（大文字、小文字、数字、記号）、長さ、生成個数を指定できます。",
+      "name": "generateRandomString",
+      "parameters": {
+        "properties": {
+          "stringCount": {
+            "description": "生成する文字列の個数（デフォルト: 1、最大: 100）",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "INTEGER",
+          },
+          "stringLength": {
+            "description": "生成する文字列の長さ（1-128文字）",
+            "maximum": 128,
+            "minimum": 1,
+            "type": "INTEGER",
+          },
+          "useLowercase": {
+            "description": "小文字英字を使用するか（デフォルト: true）",
+            "type": "BOOLEAN",
+          },
+          "useNumbers": {
+            "description": "数字を使用するか（デフォルト: true）",
+            "type": "BOOLEAN",
+          },
+          "useSymbols": {
+            "description": "記号を使用するか（デフォルト: false）",
+            "type": "BOOLEAN",
+          },
+          "useUppercase": {
+            "description": "大文字英字を使用するか（デフォルト: true）",
+            "type": "BOOLEAN",
+          },
+        },
+        "required": [
+          "stringLength",
+        ],
+        "type": "OBJECT",
+      },
+    },
+    "meta": {
+      "argsHint": "stringLength, stringCount(optional), useUppercase(optional), useLowercase(optional), useNumbers(optional), useSymbols(optional) - ランダム文字列を生成",
+      "category": "utility",
+      "contextHint": "パスワードやトークンなどのランダム文字列を生成する機能です。文字の種類や長さを指定できます。",
+      "defaultEnabled": false,
+      "description": "指定された条件でランダムな文字列を生成します。文字の種類（大文字、小文字、数字、記号）、長さ、生成個数を指定できます。",
+      "displayName": "ランダム文字列生成",
+      "id": "generateRandomString",
+      "tags": [
+        "random",
+        "string",
+        "generator",
+        "password",
+      ],
+    },
+  },
+  {
+    "declaration": {
+      "description": "キャラクター間の関係値（好感度、信頼度など）を多軸で管理します。関係値の設定、増減、取得、減衰機能を提供します。",
+      "name": "manageRelationship",
+      "parameters": {
+        "properties": {
+          "action": {
+            "description": "実行するアクション（"set", "increase", "decrease", "get", "getAllAxes", "getAllFromSource"）",
+            "enum": [
+              "set",
+              "increase",
+              "decrease",
+              "get",
+              "getAllAxes",
+              "getAllFromSource",
+            ],
+            "type": "STRING",
+          },
+          "axis": {
+            "description": "操作する関係の軸（例: "好感度", "信頼度", "緊張度"）。get, set, increase, decreaseアクションで必須、getAllAxes, getAllFromSourceでは不要。未指定時は"好感度"がデフォルト",
+            "type": "STRING",
+          },
+          "clampMax": {
+            "description": "関係値の上限値",
+            "type": "NUMBER",
+          },
+          "clampMin": {
+            "description": "関係値の下限値",
+            "type": "NUMBER",
+          },
+          "daysToDecay": {
+            "description": "何日間更新がないと減衰が始まるか",
+            "type": "NUMBER",
+          },
+          "decayValue": {
+            "description": "1日あたりに減衰する値（通常は負の数）",
+            "type": "NUMBER",
+          },
+          "sourceCharacter": {
+            "description": "関係の主体となるキャラクター名",
+            "type": "STRING",
+          },
+          "targetCharacter": {
+            "description": "関係の対象となるキャラクター名（get, set, increase, decrease, getAllAxesアクションで必須、getAllFromSourceでは不要）",
+            "type": "STRING",
+          },
+          "value": {
+            "description": "set, increase, decrease アクションで使用する数値（これらのアクションでは必須、get, getAllAxes, getAllFromSourceでは不要）",
+            "type": "NUMBER",
+          },
+        },
+        "required": [
+          "sourceCharacter",
+          "action",
+        ],
+        "type": "OBJECT",
+      },
+    },
+    "meta": {
+      "argsHint": "sourceCharacter, action, targetCharacter(optional), axis(optional), value(optional), clampMin(optional), clampMax(optional), daysToDecay(optional), decayValue(optional) - set / increase / decrease / get / getAllAxes / getAllFromSource",
+      "category": "game",
+      "contextHint": "persistentMemory.relationships にキャラクター間の関係値を保存します。",
+      "defaultEnabled": false,
+      "description": "キャラクター間の関係値（好感度、信頼度など）を多軸で管理します。関係値の設定、増減、取得、減衰機能を提供します。",
+      "displayName": "関係値管理",
+      "id": "manageRelationship",
+      "tags": [
+        "relationship",
+        "character",
+        "affection",
+        "trust",
+      ],
+    },
+  },
+  {
+    "declaration": {
+      "description": "キャラクターの口調や一人称などのスタイルプロファイルを管理します。定義済みプリセットの適用、カスタム設定の上書き、プロファイルの取得、利用可能なプリセット一覧の表示が可能です。",
+      "name": "manageStyleProfile",
+      "parameters": {
+        "properties": {
+          "action": {
+            "description": "実行するアクション（"set": プロファイル設定, "get": プロファイル取得, "list": プリセット一覧表示）",
+            "enum": [
+              "set",
+              "get",
+              "list",
+            ],
+            "type": "STRING",
+          },
+          "characterName": {
+            "description": "操作対象のキャラクター名（set/getアクションで必須）",
+            "type": "STRING",
+          },
+          "overrides": {
+            "description": "プリセットの一部を上書きする設定（setアクションで使用。firstPerson, politeness, sentenceEnder, dialect, description を指定可能）",
+            "properties": {
+              "description": {
+                "description": "プロファイルの説明",
+                "type": "STRING",
+              },
+              "dialect": {
+                "description": "方言・話し方（standard, merchantSpeak, noble, samurai, kansai など）",
+                "type": "STRING",
+              },
+              "firstPerson": {
+                "description": "一人称（例: "私", "俺", "アタシ"）",
+                "type": "STRING",
+              },
+              "politeness": {
+                "description": "丁寧度（0.0-1.0の数値）",
+                "maximum": 1,
+                "minimum": 0,
+                "type": "NUMBER",
+              },
+              "sentenceEnder": {
+                "description": "文末表現（例: "です,ます", "だ,だよ"）",
+                "type": "STRING",
+              },
+            },
+            "type": "OBJECT",
+          },
+          "profileName": {
+            "description": "適用する定義済みプリセット名（setアクションで使用。polite, casual, tsundere, merchant, nobleMale, nobleFemale, samurai, ninja, kansai, neutralNarration から選択）",
+            "enum": [
+              "polite",
+              "casual",
+              "tsundere",
+              "merchant",
+              "nobleMale",
+              "nobleFemale",
+              "samurai",
+              "ninja",
+              "kansai",
+              "neutralNarration",
+            ],
+            "type": "STRING",
+          },
+        },
+        "required": [
+          "action",
+        ],
+        "type": "OBJECT",
+      },
+    },
+    "meta": {
+      "argsHint": "action, characterName(optional), profileName(optional), overrides(optional) - set / get / list (profileName: polite / casual / tsundere / merchant/ nobleMale / nobleFemale / samurai / ninja / kansai / neutralNarration)",
+      "category": "character",
+      "contextHint": "persistentMemory.styleProfiles にキャラクターの口調プロファイルを保存します。",
+      "defaultEnabled": false,
+      "description": "キャラクターの口調や一人称などのスタイルプロファイルを管理します。定義済みプリセットの適用、カスタム設定の上書き、プロファイルの取得、利用可能なプリセット一覧の表示が可能です。",
+      "displayName": "スタイルプロファイル管理",
+      "id": "manageStyleProfile",
+      "tags": [
+        "style",
+        "character",
+        "speech",
+        "personality",
+      ],
+    },
+  },
+]
+`;
+
+exports[`記憶を使う関数の結果と保存内容 manageInventory 1`] = `
+{
+  "persistentMemory": {
+    "inventories": {
+      "7": {
+        "8": 1,
+      },
+      "勇者": {
+        "剣": 1,
+        "薬草": 0,
+      },
+      "魔王": {
+        "薬草": 1,
+      },
+    },
+  },
+  "results": [
+    {
+      "error": "引数 'characterName', 'action', 'itemName' は必須です。",
+    },
+    {
+      "error": "引数 'characterName', 'action', 'itemName' は必須です。",
+    },
+    {
+      "error": "引数 'characterName', 'action', 'itemName' は必須です。",
+    },
+    {
+      "error": "引数 'characterName', 'action', 'itemName' は必須です。",
+    },
+    {
+      "error": "引数 'characterName', 'action', 'itemName' は必須です。",
+    },
+    {
+      "error": "引数 'characterName', 'action', 'itemName' は必須です。",
+    },
+    {
+      "error": "引数 'characterName', 'action', 'itemName' は必須です。",
+    },
+    {
+      "error": "引数 'characterName', 'action', 'itemName' は必須です。",
+    },
+    {
+      "error": "引数 'characterName', 'action', 'itemName' は必須です。",
+    },
+    {
+      "error": "引数 'characterName', 'action', 'itemName' は必須です。",
+    },
+    {
+      "error": "アクション 'add' には1以上の数値型の 'quantity' が必要です。",
+    },
+    {
+      "error": "アクション 'add' には1以上の数値型の 'quantity' が必要です。",
+    },
+    {
+      "error": "アクション 'remove' には1以上の数値型の 'quantity' が必要です。",
+    },
+    {
+      "error": "無効なアクションです: use",
+    },
+    {
+      "error": "無効なアクションです: constructor",
+    },
+    {
+      "action": "check",
+      "characterName": "勇者",
+      "currentQuantity": 0,
+      "itemName": "薬草",
+      "message": "勇者は「薬草」を0個持っています。",
+    },
+    {
+      "action": "remove",
+      "characterName": "勇者",
+      "currentQuantity": 0,
+      "itemName": "薬草",
+      "message": "勇者は「薬草」を持っていないため使えなかった。",
+      "quantity": 1,
+      "removedQuantity": 0,
+    },
+    {
+      "action": "add",
+      "characterName": "勇者",
+      "currentQuantity": 0,
+      "itemName": "薬草",
+      "message": "勇者は「薬草」を1個手に入れた。(所持数: 1)",
+      "newQuantity": 1,
+      "quantity": 1,
+    },
+    {
+      "action": "add",
+      "characterName": "勇者",
+      "currentQuantity": 1,
+      "itemName": "薬草",
+      "message": "勇者は「薬草」を1個手に入れた。(所持数: 2)",
+      "newQuantity": 2,
+      "quantity": 1,
+    },
+    {
+      "action": "add",
+      "characterName": "勇者",
+      "currentQuantity": 2,
+      "itemName": "薬草",
+      "message": "勇者は「薬草」を3個手に入れた。(所持数: 5)",
+      "newQuantity": 5,
+      "quantity": 3,
+    },
+    {
+      "action": "add",
+      "characterName": "勇者",
+      "currentQuantity": 5,
+      "itemName": "薬草",
+      "message": "勇者は「薬草」を0.5個手に入れた。(所持数: 5.5)",
+      "newQuantity": 5.5,
+      "quantity": 0.5,
+    },
+    {
+      "action": "check",
+      "characterName": "勇者",
+      "currentQuantity": 5.5,
+      "itemName": "薬草",
+      "message": "勇者は「薬草」を5.5個持っています。",
+    },
+    {
+      "action": "remove",
+      "characterName": "勇者",
+      "currentQuantity": 5.5,
+      "itemName": "薬草",
+      "message": "勇者は「薬草」を2個使った。(残り: 3.5)",
+      "newQuantity": 3.5,
+      "quantity": 2,
+      "removedQuantity": 2,
+    },
+    {
+      "action": "remove",
+      "characterName": "勇者",
+      "currentQuantity": 3.5,
+      "itemName": "薬草",
+      "message": "勇者は「薬草」を3.5個しか持っていなかったため、全て使った。(残り: 0)",
+      "newQuantity": 0,
+      "quantity": 100,
+      "removedQuantity": 3.5,
+    },
+    {
+      "action": "check",
+      "characterName": "勇者",
+      "currentQuantity": 0,
+      "itemName": "薬草",
+      "message": "勇者は「薬草」を0個持っています。",
+    },
+    {
+      "action": "remove",
+      "characterName": "勇者",
+      "currentQuantity": 0,
+      "itemName": "薬草",
+      "message": "勇者は「薬草」を持っていないため使えなかった。",
+      "quantity": 1,
+      "removedQuantity": 0,
+    },
+    {
+      "action": "add",
+      "characterName": "勇者",
+      "currentQuantity": 0,
+      "itemName": "剣",
+      "message": "勇者は「剣」を1個手に入れた。(所持数: 1)",
+      "newQuantity": 1,
+      "quantity": 1,
+    },
+    {
+      "action": "add",
+      "characterName": "魔王",
+      "currentQuantity": 0,
+      "itemName": "薬草",
+      "message": "魔王は「薬草」を1個手に入れた。(所持数: 1)",
+      "newQuantity": 1,
+      "quantity": 1,
+    },
+    {
+      "action": "add",
+      "characterName": 7,
+      "currentQuantity": 0,
+      "itemName": 8,
+      "message": "7は「8」を1個手に入れた。(所持数: 1)",
+      "newQuantity": 1,
+      "quantity": 1,
+    },
+  ],
+}
+`;
+
+exports[`記憶を使う関数の結果と保存内容 manageCharacterStatus 1`] = `
+{
+  "persistentMemory": {
+    "character_勇者": {
+      "HP": 0,
+      "MP": 1.5,
+    },
+    "character_魔王": {
+      "HP": -3,
+    },
+  },
+  "results": [
+    {
+      "error": "引数 'characterName', 'action', 'statusKey' は必須です。",
+    },
+    {
+      "error": "引数 'characterName', 'action', 'statusKey' は必須です。",
+    },
+    {
+      "error": "引数 'characterName', 'action', 'statusKey' は必須です。",
+    },
+    {
+      "error": "引数 'characterName', 'action', 'statusKey' は必須です。",
+    },
+    {
+      "error": "引数 'characterName', 'action', 'statusKey' は必須です。",
+    },
+    {
+      "error": "引数 'characterName', 'action', 'statusKey' は必須です。",
+    },
+    {
+      "error": "引数 'characterName', 'action', 'statusKey' は必須です。",
+    },
+    {
+      "error": "引数 'characterName', 'action', 'statusKey' は必須です。",
+    },
+    {
+      "error": "引数 'characterName', 'action', 'statusKey' は必須です。",
+    },
+    {
+      "error": "引数 'characterName', 'action', 'statusKey' は必須です。",
+    },
+    {
+      "error": "アクション 'set' には数値型の 'value' が必要です。",
+    },
+    {
+      "error": "アクション 'set' には数値型の 'value' が必要です。",
+    },
+    {
+      "error": "アクション 'increase' には数値型の 'value' が必要です。",
+    },
+    {
+      "error": "アクション 'increase' には数値型の 'value' が必要です。",
+    },
+    {
+      "error": "アクション 'decrease' には数値型の 'value' が必要です。",
+    },
+    {
+      "error": "アクション 'decrease' には数値型の 'value' が必要です。",
+    },
+    {
+      "error": "無効なアクションです: heal",
+    },
+    {
+      "error": "無効なアクションです: toString",
+    },
+    {
+      "action": "get",
+      "characterName": "勇者",
+      "message": "勇者の現在のHPは0です。",
+      "statusKey": "HP",
+      "value": 0,
+    },
+    {
+      "action": "increase",
+      "characterName": "勇者",
+      "message": "勇者のHPが5上昇し、5になりました。",
+      "newValue": 5,
+      "oldValue": 0,
+      "statusKey": "HP",
+    },
+    {
+      "action": "set",
+      "characterName": "勇者",
+      "message": "勇者のHPを100に設定しました。",
+      "newValue": 100,
+      "oldValue": 5,
+      "statusKey": "HP",
+    },
+    {
+      "action": "increase",
+      "characterName": "勇者",
+      "message": "勇者のHPが20上昇し、120になりました。",
+      "newValue": 120,
+      "oldValue": 100,
+      "statusKey": "HP",
+    },
+    {
+      "action": "decrease",
+      "characterName": "勇者",
+      "message": "勇者のHPが150減少し、-30になりました。",
+      "newValue": -30,
+      "oldValue": 120,
+      "statusKey": "HP",
+    },
+    {
+      "action": "set",
+      "characterName": "勇者",
+      "message": "勇者のHPを0に設定しました。",
+      "newValue": 0,
+      "oldValue": -30,
+      "statusKey": "HP",
+    },
+    {
+      "action": "get",
+      "characterName": "勇者",
+      "message": "勇者の現在のHPは0です。",
+      "statusKey": "HP",
+      "value": 0,
+    },
+    {
+      "action": "set",
+      "characterName": "勇者",
+      "message": "勇者のMPを1.5に設定しました。",
+      "newValue": 1.5,
+      "oldValue": 0,
+      "statusKey": "MP",
+    },
+    {
+      "action": "decrease",
+      "characterName": "魔王",
+      "message": "魔王のHPが3減少し、-3になりました。",
+      "newValue": -3,
+      "oldValue": 0,
+      "statusKey": "HP",
+    },
+  ],
+}
+`;
+
+exports[`記憶を使う関数の結果と保存内容 manageFlags 1`] = `
+{
+  "persistentMemory": {
+    "count": -2,
+    "text": 2,
+    "text2": -2,
+  },
+  "results": [
+    {
+      "error": "引数 'key' と 'action' は必須です。",
+      "key": "",
+      "message": "引数 'key' と 'action' は必須です。",
+      "success": false,
+    },
+    {
+      "error": "引数 'key' と 'action' は必須です。",
+      "key": "",
+      "message": "引数 'key' と 'action' は必須です。",
+      "success": false,
+    },
+    {
+      "error": "引数 'key' と 'action' は必須です。",
+      "key": "",
+      "message": "引数 'key' と 'action' は必須です。",
+      "success": false,
+    },
+    {
+      "error": "引数 'key' と 'action' は必須です。",
+      "key": "door",
+      "message": "引数 'key' と 'action' は必須です。",
+      "success": false,
+    },
+    {
+      "error": "アクション 'set' には 'value' が必要です。",
+      "key": "door",
+      "message": "アクション 'set' には 'value' が必要です。",
+      "success": false,
+    },
+    {
+      "error": "無効なアクションです: open",
+      "key": "door",
+      "message": "無効なアクションです: open",
+      "success": false,
+    },
+    {
+      "key": "door",
+      "message": "フラグ「door」は設定されていません。",
+      "newValue": undefined,
+      "oldValue": undefined,
+      "success": true,
+    },
+    {
+      "key": "door",
+      "message": "フラグ「door」は存在しません。",
+      "success": false,
+    },
+    {
+      "key": "door",
+      "message": "フラグ「door」を「open」に設定しました。",
+      "newValue": "open",
+      "oldValue": undefined,
+      "success": true,
+    },
+    {
+      "key": "door",
+      "message": "フラグ「door」の現在の値は「open」です。",
+      "newValue": "open",
+      "oldValue": "open",
+      "success": true,
+    },
+    {
+      "key": "door",
+      "message": "フラグ「door」を「true」に切り替えました。",
+      "newValue": true,
+      "oldValue": "open",
+      "success": true,
+    },
+    {
+      "key": "door",
+      "message": "フラグ「door」を「false」に切り替えました。",
+      "newValue": false,
+      "oldValue": true,
+      "success": true,
+    },
+    {
+      "key": "door",
+      "message": "フラグ「door」を「[object Object]」に設定しました。",
+      "newValue": {
+        "a": 1,
+      },
+      "oldValue": false,
+      "success": true,
+    },
+    {
+      "key": "door",
+      "message": "フラグ「door」を「null」に設定しました。",
+      "newValue": null,
+      "oldValue": {
+        "a": 1,
+      },
+      "success": true,
+    },
+    {
+      "key": "door",
+      "message": "フラグ「door」を「false」に設定しました。 (5分後に自動消滅します)",
+      "newValue": false,
+      "oldValue": null,
+      "success": true,
+    },
+    {
+      "key": "door",
+      "message": "フラグ「door」を「x」に設定しました。",
+      "newValue": "x",
+      "oldValue": false,
+      "success": true,
+    },
+    {
+      "key": "door",
+      "message": "フラグ「door」を「x」に設定しました。",
+      "newValue": "x",
+      "oldValue": "x",
+      "success": true,
+    },
+    {
+      "key": "door",
+      "message": "フラグ「door」を削除しました。 (5分後に自動消滅します)",
+      "newValue": undefined,
+      "oldValue": "x",
+      "success": true,
+    },
+    {
+      "key": "door",
+      "message": "フラグ「door」は設定されていません。",
+      "newValue": undefined,
+      "oldValue": undefined,
+      "success": true,
+    },
+    {
+      "error": "アクション 'increase' には数値型の 'value' が必要です。",
+      "key": "count",
+      "message": "アクション 'increase' には数値型の 'value' が必要です。",
+      "success": false,
+    },
+    {
+      "error": "アクション 'increase' には数値型の 'value' が必要です。",
+      "key": "count",
+      "message": "アクション 'increase' には数値型の 'value' が必要です。",
+      "success": false,
+    },
+    {
+      "error": "アクション 'decrease' には数値型の 'value' が必要です。",
+      "key": "count",
+      "message": "アクション 'decrease' には数値型の 'value' が必要です。",
+      "success": false,
+    },
+    {
+      "key": "count",
+      "message": "カウンター「count」が3増加し、「3」になりました。 (10分後に自動消滅します)",
+      "newValue": 3,
+      "oldValue": 0,
+      "success": true,
+    },
+    {
+      "key": "count",
+      "message": "カウンター「count」が5減少し、「-2」になりました。",
+      "newValue": -2,
+      "oldValue": 3,
+      "success": true,
+    },
+    {
+      "key": "text",
+      "message": "フラグ「text」を「x」に設定しました。",
+      "newValue": "x",
+      "oldValue": undefined,
+      "success": true,
+    },
+    {
+      "key": "text",
+      "message": "カウンター「text」が2増加し、「2」になりました。",
+      "newValue": 2,
+      "oldValue": 0,
+      "success": true,
+    },
+    {
+      "key": "text2",
+      "message": "フラグ「text2」を「x」に設定しました。",
+      "newValue": "x",
+      "oldValue": undefined,
+      "success": true,
+    },
+    {
+      "key": "text2",
+      "message": "カウンター「text2」が2減少し、「-2」になりました。",
+      "newValue": -2,
+      "oldValue": 0,
+      "success": true,
+    },
+  ],
+}
+`;
+
+exports[`記憶を使う関数の結果と保存内容 managePersistentMemory 1`] = `
+{
+  "persistentMemory": {
+    "a": undefined,
+    "b": {
+      "c": [
+        1,
+      ],
+    },
+    "n": null,
+  },
+  "results": [
+    {
+      "error": "引数 'action' は必須です。",
+      "success": false,
+    },
+    {
+      "count": 0,
+      "keys": [],
+      "success": true,
+    },
+    {
+      "error": "addアクションには 'key' と 'value' が必要です。",
+      "success": false,
+    },
+    {
+      "error": "addアクションには 'key' と 'value' が必要です。",
+      "success": false,
+    },
+    {
+      "error": "addアクションには 'key' と 'value' が必要です。",
+      "success": false,
+    },
+    {
+      "error": "getアクションには 'key' が必要です。",
+      "success": false,
+    },
+    {
+      "error": "deleteアクションには 'key' が必要です。",
+      "success": false,
+    },
+    {
+      "error": "無効なアクションです: clear",
+      "success": false,
+    },
+    {
+      "message": "キー「a」に値を保存しました。",
+      "success": true,
+    },
+    {
+      "message": "キー「a」に値を保存しました。",
+      "success": true,
+    },
+    {
+      "message": "キー「b」に値を保存しました。",
+      "success": true,
+    },
+    {
+      "message": "キー「n」に値を保存しました。",
+      "success": true,
+    },
+    {
+      "key": "a",
+      "success": true,
+      "value": "x",
+    },
+    {
+      "key": "b",
+      "success": true,
+      "value": {
+        "c": [
+          1,
+        ],
+      },
+    },
+    {
+      "message": "キー「none」は見つかりませんでした。",
+      "success": false,
+    },
+    {
+      "message": "キー「none」は見つかりませんでした。",
+      "success": false,
+    },
+    {
+      "count": 3,
+      "keys": [
+        "a",
+        "b",
+        "n",
+      ],
+      "success": true,
+    },
+    {
+      "message": "キー「a」を削除しました。",
+      "success": true,
+    },
+    {
+      "key": "a",
+      "success": true,
+      "value": undefined,
+    },
+    {
+      "message": "キー「a」を削除しました。",
+      "success": true,
+    },
+    {
+      "count": 2,
+      "keys": [
+        "b",
+        "n",
+      ],
+      "success": true,
+    },
+  ],
+}
+`;
+
+exports[`記憶を使う関数の結果と保存内容 manageScene 1`] = `
+{
+  "persistentMemory": {
+    "sceneStack": [
+      {
+        "extra": "そのまま残る",
+        "location": "森",
+        "mood": "dark",
+        "sceneId": "initial",
+      },
+      {
+        "extra": "そのまま残る",
+        "location": undefined,
+        "mood": "dark",
+        "sceneId": "initial",
+      },
+    ],
+  },
+  "results": [
+    {
+      "currentScene": {
+        "location": "不明な場所",
+        "sceneId": "initial",
+      },
+      "error": "引数 'action' は必須です。",
+      "message": "",
+      "success": false,
+    },
+    {
+      "currentScene": {
+        "location": "不明な場所",
+        "sceneId": "initial",
+      },
+      "error": "無効なアクションです: jump",
+      "message": "",
+      "success": false,
+    },
+    {
+      "currentScene": {
+        "location": "不明な場所",
+        "sceneId": "initial",
+      },
+      "message": "現在のシーン情報を取得しました。",
+      "success": true,
+    },
+    {
+      "currentScene": {
+        "location": "不明な場所",
+        "sceneId": "initial",
+      },
+      "error": "これ以上前のシーンに戻ることはできません。",
+      "message": "",
+      "success": false,
+    },
+    {
+      "currentScene": {
+        "location": "森",
+        "mood": "dark",
+        "sceneId": "initial",
+      },
+      "message": "シーン情報を更新しました。現在の場所: 森",
+      "success": true,
+    },
+    {
+      "currentScene": {
+        "location": "森",
+        "mood": "dark",
+        "sceneId": "initial",
+      },
+      "message": "シーン情報を更新しました。現在の場所: 森",
+      "success": true,
+    },
+    {
+      "currentScene": {
+        "extra": "そのまま残る",
+        "location": "森",
+        "mood": "dark",
+        "sceneId": "initial",
+      },
+      "message": "シーン情報を更新しました。現在の場所: 森",
+      "success": true,
+    },
+    {
+      "currentScene": {
+        "extra": "そのまま残る",
+        "location": "城",
+        "mood": "dark",
+        "sceneId": "initial",
+        "timeOfDay": "night",
+      },
+      "message": "新しいシーン「城」に移行しました。",
+      "success": true,
+    },
+    {
+      "currentScene": {
+        "extra": "そのまま残る",
+        "location": "城",
+        "mood": "dark",
+        "sceneId": "initial",
+        "timeOfDay": "night",
+      },
+      "message": "新しいシーン「城」に移行しました。",
+      "success": true,
+    },
+    {
+      "currentScene": {
+        "extra": "そのまま残る",
+        "location": "",
+        "mood": "dark",
+        "sceneId": "initial",
+        "timeOfDay": "night",
+      },
+      "message": "シーン情報を更新しました。現在の場所: 未設定",
+      "success": true,
+    },
+    {
+      "currentScene": {
+        "extra": "そのまま残る",
+        "location": "",
+        "mood": "dark",
+        "sceneId": "initial",
+        "timeOfDay": "night",
+      },
+      "message": "現在のシーン情報を取得しました。",
+      "success": true,
+    },
+    {
+      "currentScene": {
+        "extra": "そのまま残る",
+        "location": "城",
+        "mood": "dark",
+        "sceneId": "initial",
+        "timeOfDay": "night",
+      },
+      "message": "シーン「前の場所」から「城」に戻りました。",
+      "success": true,
+    },
+    {
+      "currentScene": {
+        "extra": "そのまま残る",
+        "location": "森",
+        "mood": "dark",
+        "sceneId": "initial",
+      },
+      "message": "シーン「城」から「森」に戻りました。",
+      "success": true,
+    },
+    {
+      "currentScene": {
+        "extra": "そのまま残る",
+        "location": "森",
+        "mood": "dark",
+        "sceneId": "initial",
+      },
+      "error": "これ以上前のシーンに戻ることはできません。",
+      "message": "",
+      "success": false,
+    },
+    {
+      "currentScene": {
+        "extra": "そのまま残る",
+        "location": undefined,
+        "mood": "dark",
+        "sceneId": "initial",
+      },
+      "message": "新しいシーン「新しい場所」に移行しました。",
+      "success": true,
+    },
+    {
+      "currentScene": {
+        "extra": "そのまま残る",
+        "location": undefined,
+        "mood": "dark",
+        "sceneId": "end",
+      },
+      "message": "新しいシーン「新しい場所」に移行しました。",
+      "success": true,
+    },
+    {
+      "currentScene": {
+        "extra": "そのまま残る",
+        "location": undefined,
+        "mood": "dark",
+        "sceneId": "initial",
+      },
+      "message": "シーン「前の場所」から「現在の場所」に戻りました。",
+      "success": true,
+    },
+  ],
+}
+`;
+
+exports[`記憶を使う関数の結果と保存内容 manageStyleProfile 1`] = `
+{
+  "persistentMemory": {
+    "styleProfiles": {
+      "アリス": {
+        "description": "丁寧語",
+        "dialect": "standard",
+        "firstPerson": "私",
+        "politeness": 0.1,
+        "profileName": "独自",
+        "sentenceEnder": "です,ます",
+      },
+      "ボブ": {
+        "description": "地の文（三人称中立）",
+        "dialect": "standard",
+        "firstPerson": null,
+        "politeness": 0.5,
+        "sentenceEnder": "だ,である",
+      },
+    },
+  },
+  "results": [
+    {
+      "error": "引数 'action' は必須です。",
+    },
+    {
+      "error": "アクション 'set' には 'characterName' が必須です。",
+    },
+    {
+      "error": "アクション 'get' には 'characterName' が必須です。",
+    },
+    {
+      "error": "無効なアクションです: remove",
+    },
+    {
+      "availablePresets": {
+        "casual": {
+          "description": "カジュアル",
+          "dialect": "standard",
+          "firstPerson": "俺",
+          "politeness": 0.3,
+          "sentenceEnder": "だ,だよ",
+        },
+        "kansai": {
+          "description": "関西弁",
+          "dialect": "kansai",
+          "firstPerson": "ウチ",
+          "politeness": 0.4,
+          "sentenceEnder": "やで,やんか",
+        },
+        "merchant": {
+          "description": "商人",
+          "dialect": "merchantSpeak",
+          "firstPerson": "あっし",
+          "politeness": 0.7,
+          "sentenceEnder": "でさぁ,まっせ",
+        },
+        "neutralNarration": {
+          "description": "地の文（三人称中立）",
+          "dialect": "standard",
+          "firstPerson": null,
+          "politeness": 0.5,
+          "sentenceEnder": "だ,である",
+        },
+        "ninja": {
+          "description": "忍者",
+          "dialect": "samurai",
+          "firstPerson": "アテ",
+          "politeness": 0.7,
+          "sentenceEnder": "である,ござる",
+        },
+        "nobleFemale": {
+          "description": "貴族女性（お嬢様）",
+          "dialect": "noble",
+          "firstPerson": "わたくし",
+          "politeness": 0.9,
+          "sentenceEnder": "ですわ,ますのよ",
+        },
+        "nobleMale": {
+          "description": "貴族男性",
+          "dialect": "noble",
+          "firstPerson": "私",
+          "politeness": 0.9,
+          "sentenceEnder": "である,かね",
+        },
+        "polite": {
+          "description": "丁寧語",
+          "dialect": "standard",
+          "firstPerson": "私",
+          "politeness": 0.8,
+          "sentenceEnder": "です,ます",
+        },
+        "samurai": {
+          "description": "武士",
+          "dialect": "samurai",
+          "firstPerson": "拙者",
+          "politeness": 0.7,
+          "sentenceEnder": "である,ござる",
+        },
+        "tsundere": {
+          "description": "ツンデレ",
+          "dialect": "standard",
+          "firstPerson": "アタシ",
+          "politeness": 0.6,
+          "sentenceEnder": "なんだからね！",
+        },
+      },
+      "success": true,
+    },
+    {
+      "message": "アリスの口調プロファイルは設定されていません。",
+      "success": false,
+    },
+    {
+      "error": "指定されたプリセット名 'pirate' は存在しません。",
+    },
+    {
+      "message": "アリスの口調プロファイルを更新しました。",
+      "profile": {},
+      "success": true,
+    },
+    {
+      "message": "アリスの口調プロファイルを更新しました。",
+      "profile": {
+        "description": "武士",
+        "dialect": "samurai",
+        "firstPerson": "拙者",
+        "politeness": 0.7,
+        "sentenceEnder": "である,ござる",
+      },
+      "success": true,
+    },
+    {
+      "message": "アリスの口調プロファイルを更新しました。",
+      "profile": {
+        "description": "武士",
+        "dialect": "samurai",
+        "firstPerson": "僕",
+        "politeness": 0.7,
+        "sentenceEnder": "である,ござる",
+      },
+      "success": true,
+    },
+    {
+      "profile": {
+        "description": "武士",
+        "dialect": "samurai",
+        "firstPerson": "僕",
+        "politeness": 0.7,
+        "sentenceEnder": "である,ござる",
+      },
+      "success": true,
+    },
+    {
+      "message": "アリスの口調プロファイルを更新しました。",
+      "profile": {
+        "description": "丁寧語",
+        "dialect": "standard",
+        "firstPerson": "私",
+        "politeness": 0.1,
+        "profileName": "独自",
+        "sentenceEnder": "です,ます",
+      },
+      "success": true,
+    },
+    {
+      "message": "ボブの口調プロファイルを更新しました。",
+      "profile": {
+        "description": "地の文（三人称中立）",
+        "dialect": "standard",
+        "firstPerson": null,
+        "politeness": 0.5,
+        "sentenceEnder": "だ,である",
+      },
+      "success": true,
+    },
+    {
+      "message": "ボブの口調プロファイルを更新しました。",
+      "profile": {
+        "description": "地の文（三人称中立）",
+        "dialect": "standard",
+        "firstPerson": null,
+        "politeness": 0.5,
+        "sentenceEnder": "だ,である",
+      },
+      "success": true,
+    },
+  ],
+}
+`;
+
+exports[`記憶を使う関数の結果と保存内容 manageGameDate 1`] = `
+{
+  "persistentMemory": {
+    "gameDay": 12,
+  },
+  "results": [
+    {
+      "error": "引数 'action' は必須です。",
+    },
+    {
+      "error": "無効なアクションです: rewind",
+    },
+    {
+      "currentDay": 1,
+      "message": "現在は1日目です。",
+      "success": true,
+    },
+    {
+      "error": "経過させる日数(days)は1以上の整数である必要があります。",
+    },
+    {
+      "error": "経過させる日数(days)は1以上の整数である必要があります。",
+    },
+    {
+      "error": "経過させる日数(days)は1以上の整数である必要があります。",
+    },
+    {
+      "error": "経過させる日数(days)は1以上の整数である必要があります。",
+    },
+    {
+      "currentDay": 2,
+      "message": "1日が経過し、2日目になりました。",
+      "success": true,
+    },
+    {
+      "currentDay": 12,
+      "message": "10日が経過し、12日目になりました。",
+      "success": true,
+    },
+    {
+      "currentDay": 12,
+      "message": "現在は12日目です。",
+      "success": true,
+    },
+  ],
+}
+`;
+
+exports[`記憶を使う関数の結果と保存内容 manageRelationship 1`] = `
+{
+  "persistentMemory": {
+    "gameDay": 1,
+    "relationships": {
+      "勇者": {
+        "姫": {
+          "3": {
+            "lastUpdatedDay": 1,
+            "value": 5,
+          },
+          "信頼度": {
+            "lastUpdatedDay": 1,
+            "value": 5,
+          },
+          "好感度": {
+            "lastUpdatedDay": 1,
+            "value": 200,
+          },
+          "緊張度": {
+            "lastUpdatedDay": 1,
+            "value": 0,
+          },
+        },
+        "魔王": {
+          "好感度": {
+            "lastUpdatedDay": 1,
+            "value": -5,
+          },
+        },
+      },
+    },
+  },
+  "results": [
+    {
+      "error": "引数 'action' は必須です。",
+    },
+    {
+      "error": "引数 'action' は必須です。",
+    },
+    {
+      "error": "引数 'sourceCharacter' は必須です。",
+    },
+    {
+      "error": "引数 'sourceCharacter' は必須です。",
+    },
+    {
+      "error": "アクション 'get' には 'targetCharacter' が必須です。",
+    },
+    {
+      "error": "アクション 'get' には 'targetCharacter' が必須です。",
+    },
+    {
+      "error": "アクション 'set' には 'targetCharacter' が必須です。",
+    },
+    {
+      "error": "アクション 'set' には 'targetCharacter' が必須です。",
+    },
+    {
+      "error": "アクション 'increase' には 'targetCharacter' が必須です。",
+    },
+    {
+      "error": "アクション 'increase' には 'targetCharacter' が必須です。",
+    },
+    {
+      "error": "アクション 'decrease' には 'targetCharacter' が必須です。",
+    },
+    {
+      "error": "アクション 'decrease' には 'targetCharacter' が必須です。",
+    },
+    {
+      "error": "アクション 'getAllAxes' には 'targetCharacter' が必須です。",
+    },
+    {
+      "error": "アクション 'getAllAxes' には 'targetCharacter' が必須です。",
+    },
+    {
+      "error": "アクション 'set' には数値型の 'value' が必要です。",
+    },
+    {
+      "error": "アクション 'increase' には数値型の 'value' が必要です。",
+    },
+    {
+      "error": "アクション 'decrease' には数値型の 'value' が必要です。",
+    },
+    {
+      "error": "無効なアクションです: hate",
+    },
+    {
+      "error": "無効なアクションです: hate",
+    },
+    {
+      "message": "勇者から姫への関係はまだ設定されていません。",
+      "relations": {},
+      "success": true,
+    },
+    {
+      "message": "勇者の人間関係はまだ設定されていません。",
+      "relations": {},
+      "success": true,
+    },
+    {
+      "message": "勇者から姫への好感度は現在 0 です。",
+      "success": true,
+      "value": 0,
+    },
+    {
+      "message": "勇者から姫への好感度が更新され、30になりました。",
+      "newValue": 30,
+      "success": true,
+    },
+    {
+      "message": "勇者から姫への好感度が更新され、-10になりました。",
+      "newValue": -10,
+      "success": true,
+    },
+    {
+      "message": "勇者から姫への好感度が更新され、100になりました。",
+      "newValue": 100,
+      "success": true,
+    },
+    {
+      "message": "勇者から姫への好感度が更新され、200になりました。",
+      "newValue": 200,
+      "success": true,
+    },
+    {
+      "message": "勇者から姫への信頼度が更新され、5になりました。",
+      "newValue": 5,
+      "success": true,
+    },
+    {
+      "message": "勇者から姫への3が更新され、5になりました。",
+      "newValue": 5,
+      "success": true,
+    },
+    {
+      "message": "勇者から姫への緊張度は現在 0 です。",
+      "success": true,
+      "value": 0,
+    },
+    {
+      "message": "勇者から魔王への好感度が更新され、-5になりました。",
+      "newValue": -5,
+      "success": true,
+    },
+    {
+      "message": "勇者から姫への全関係軸を取得しました。",
+      "relations": {
+        "3": 5,
+        "信頼度": 5,
+        "好感度": 200,
+        "緊張度": 0,
+      },
+      "success": true,
+    },
+    {
+      "message": "勇者から村人への関係はまだ設定されていません。",
+      "relations": {},
+      "success": true,
+    },
+    {
+      "message": "勇者が持つ全ての人間関係を取得しました。",
+      "relations": {
+        "姫": {
+          "3": 5,
+          "信頼度": 5,
+          "好感度": 200,
+          "緊張度": 0,
+        },
+        "魔王": {
+          "好感度": -5,
+        },
+      },
+      "success": true,
+    },
+    {
+      "message": "姫の人間関係はまだ設定されていません。",
+      "relations": {},
+      "success": true,
+    },
+  ],
+}
+`;
+
+exports[`記憶を使う関数の結果と保存内容 manageRelationship は日数の経過で減衰した値を返し、増減と設定のときだけ保存する 1`] = `
+{
+  "persistentMemory": {
+    "gameDay": 10,
+    "relationships": {
+      "勇者": {
+        "姫": {
+          "信頼度": {
+            "lastUpdatedDay": 10,
+            "value": 7,
+          },
+          "好感度": {
+            "lastUpdatedDay": 10,
+            "value": 48,
+          },
+        },
+        "魔王": {
+          "好感度": {
+            "lastUpdatedDay": 10,
+            "value": -10,
+          },
+        },
+      },
+    },
+  },
+  "results": [
+    {
+      "message": "勇者から姫への好感度は現在 38 です。",
+      "success": true,
+      "value": 38,
+    },
+    {
+      "message": "勇者から姫への信頼度は現在 20 です。",
+      "success": true,
+      "value": 20,
+    },
+    {
+      "message": "勇者から姫への好感度は現在 50 です。",
+      "success": true,
+      "value": 50,
+    },
+    {
+      "message": "勇者から姫への好感度は現在 50 です。",
+      "success": true,
+      "value": 50,
+    },
+    {
+      "message": "勇者から姫への全関係軸を取得しました。",
+      "relations": {
+        "信頼度": 20,
+        "好感度": 38,
+      },
+      "success": true,
+    },
+    {
+      "message": "勇者が持つ全ての人間関係を取得しました。",
+      "relations": {
+        "姫": {
+          "信頼度": 20,
+          "好感度": 38,
+        },
+        "魔王": {
+          "好感度": -9,
+        },
+      },
+      "success": true,
+    },
+    {
+      "message": "勇者から姫への好感度が更新され、48になりました。",
+      "newValue": 48,
+      "success": true,
+    },
+    {
+      "message": "勇者から姫への好感度は現在 48 です。",
+      "success": true,
+      "value": 48,
+    },
+    {
+      "message": "勇者から魔王への好感度が更新され、-10になりました。",
+      "newValue": -10,
+      "success": true,
+    },
+    {
+      "message": "勇者から姫への信頼度が更新され、7になりました。",
+      "newValue": 7,
+      "success": true,
+    },
+  ],
+}
+`;
+
+exports[`記憶を使う関数の結果と保存内容 保存済みの記憶が別の形でも、gameDayとsceneStackは初期値から始める 1`] = `
+{
+  "persistentMemory": {
+    "gameDay": 2,
+  },
+  "results": [
+    {
+      "currentDay": 2,
+      "message": "1日が経過し、2日目になりました。",
+      "success": true,
+    },
+  ],
+}
+`;
+
+exports[`記憶を使う関数の結果と保存内容 保存済みの記憶が別の形でも、gameDayとsceneStackは初期値から始める 2`] = `
+{
+  "persistentMemory": {
+    "sceneStack": [
+      {
+        "location": "不明な場所",
+        "sceneId": "initial",
+      },
+    ],
+  },
+  "results": [
+    {
+      "currentScene": {
+        "location": "不明な場所",
+        "sceneId": "initial",
+      },
+      "message": "現在のシーン情報を取得しました。",
+      "success": true,
+    },
+  ],
+}
+`;
+
+exports[`記憶を使う関数の結果と保存内容 保存済みの記憶が別の形でも、gameDayとsceneStackは初期値から始める 3`] = `
+{
+  "persistentMemory": {
+    "gameDay": 1,
+    "relationships": {},
+  },
+  "results": [
+    {
+      "message": "勇者の人間関係はまだ設定されていません。",
+      "relations": {},
+      "success": true,
+    },
+  ],
+}
+`;
+
+exports[`記憶を使わない関数の結果 getCurrentDateTime 1`] = `
+{
+  "persistentMemory": undefined,
+  "results": [
+    {
+      "date": "2025年01月03日",
+      "time": "00:04:05",
+      "timezone": "JST (UTC+9)",
+      "weekday": "金曜日",
+    },
+  ],
+}
+`;
+
+exports[`記憶を使わない関数の結果 rollDice 1`] = `
+{
+  "persistentMemory": undefined,
+  "results": [
+    {
+      "error": "ダイス式が指定されていません。",
+    },
+    {
+      "error": "ダイス式が指定されていません。",
+    },
+    {
+      "error": "無効なダイス形式です。「(個数)d(面数)+(補正値)」の形式で指定してください。(例: 1d6, 2d10+5)",
+    },
+    {
+      "error": "無効なダイス形式です。「(個数)d(面数)+(補正値)」の形式で指定してください。(例: 1d6, 2d10+5)",
+    },
+    {
+      "error": "無効なダイス形式です。「(個数)d(面数)+(補正値)」の形式で指定してください。(例: 1d6, 2d10+5)",
+    },
+    {
+      "error": "ダイスの個数は1個から100個までです。",
+    },
+    {
+      "error": "ダイスの個数は1個から100個までです。",
+    },
+    {
+      "error": "ダイスの面数は1面から1000面までです。",
+    },
+    {
+      "error": "ダイスの面数は1面から1000面までです。",
+    },
+    {
+      "error": "補正値は10000までです。",
+    },
+    {
+      "error": "補正値は10000までです。",
+    },
+    {
+      "expression": "3d6",
+      "modifier": "なし",
+      "rolls": [
+        1,
+        1,
+        2,
+      ],
+      "sum": 4,
+      "total": 4,
+    },
+    {
+      "expression": " 2D10+05 ",
+      "modifier": "+5",
+      "rolls": [
+        4,
+        5,
+      ],
+      "sum": 9,
+      "total": 14,
+    },
+    {
+      "expression": "1d6-0",
+      "modifier": "-0",
+      "rolls": [
+        4,
+      ],
+      "sum": 4,
+      "total": 4,
+    },
+    {
+      "expression": "4d20-3",
+      "modifier": "-3",
+      "rolls": [
+        13,
+        15,
+        17,
+        19,
+      ],
+      "sum": 64,
+      "total": 61,
+    },
+    {
+      "expression": "10d1000+10000",
+      "modifier": "+10000",
+      "rolls": [
+        1,
+        101,
+        201,
+        301,
+        401,
+        501,
+        601,
+        701,
+        801,
+        901,
+      ],
+      "sum": 4510,
+      "total": 14510,
+    },
+  ],
+}
+`;
+
+exports[`記憶を使わない関数の結果 getRandomInteger 1`] = `
+{
+  "persistentMemory": undefined,
+  "results": [
+    {
+      "error": "引数 'min' と 'max' は整数である必要があります。",
+    },
+    {
+      "error": "引数 'min' と 'max' は整数である必要があります。",
+    },
+    {
+      "error": "引数 'min' と 'max' は整数である必要があります。",
+    },
+    {
+      "error": "引数 'min' は 'max' 以下である必要があります。",
+    },
+    {
+      "error": "引数 'count' は1以上の整数である必要があります。",
+    },
+    {
+      "error": "引数 'count' は1以上の整数である必要があります。",
+    },
+    {
+      "error": "引数 'count' は1以上の整数である必要があります。",
+    },
+    {
+      "error": "引数 'count' は1以上の整数である必要があります。",
+    },
+    {
+      "error": "引数 'count' は1以上の整数である必要があります。",
+    },
+    {
+      "error": "一度に生成できる個数は100個までです。",
+    },
+    {
+      "results": [
+        1,
+      ],
+      "success": true,
+    },
+    {
+      "results": [
+        11,
+        21,
+        31,
+        41,
+        51,
+        61,
+        71,
+        81,
+        91,
+        1,
+        11,
+        21,
+      ],
+      "success": true,
+    },
+    {
+      "results": [
+        -5,
+      ],
+      "success": true,
+    },
+  ],
+}
+`;
+
+exports[`記憶を使わない関数の結果 getRandomChoice 1`] = `
+{
+  "persistentMemory": undefined,
+  "results": [
+    {
+      "error": "引数 'choiceList' は空でない配列である必要があります。",
+    },
+    {
+      "error": "引数 'choiceList' は空でない配列である必要があります。",
+    },
+    {
+      "error": "引数 'choiceList' は空でない配列である必要があります。",
+    },
+    {
+      "error": "引数 'choiceCount' は1以上の整数である必要があります。",
+    },
+    {
+      "error": "引数 'choiceCount' は1以上の整数である必要があります。",
+    },
+    {
+      "error": "引数 'choiceCount' は1以上の整数である必要があります。",
+    },
+    {
+      "error": "引数 'choiceCount' は1以上の整数である必要があります。",
+    },
+    {
+      "error": "引数 'choiceCount' は1以上の整数である必要があります。",
+    },
+    {
+      "error": "一度に選択できる個数は100個までです。",
+    },
+    {
+      "results": [
+        "a",
+      ],
+      "success": true,
+    },
+    {
+      "results": [
+        "a",
+        "a",
+        2,
+        2,
+        null,
+        null,
+      ],
+      "success": true,
+    },
+  ],
+}
+`;
+
+exports[`記憶を使わない関数の結果 generateRandomString 1`] = `
+{
+  "persistentMemory": undefined,
+  "results": [
+    {
+      "error": "引数 'stringLength' は1以上の整数である必要があります。",
+    },
+    {
+      "error": "引数 'stringLength' は1以上の整数である必要があります。",
+    },
+    {
+      "error": "引数 'stringLength' は1以上の整数である必要があります。",
+    },
+    {
+      "error": "引数 'stringLength' は1以上の整数である必要があります。",
+    },
+    {
+      "error": "一度に生成できる文字列の長さは128文字までです。",
+    },
+    {
+      "error": "引数 'stringCount' は1以上の整数である必要があります。",
+    },
+    {
+      "error": "引数 'stringCount' は1以上の整数である必要があります。",
+    },
+    {
+      "error": "引数 'stringCount' は1以上の整数である必要があります。",
+    },
+    {
+      "error": "引数 'stringCount' は1以上の整数である必要があります。",
+    },
+    {
+      "error": "一度に生成できる個数は100個までです。",
+    },
+    {
+      "error": "少なくとも1種類の文字セット（大文字、小文字、数字、記号）を有効にする必要があります。",
+    },
+    {
+      "results": [
+        "AGMSYflrx3",
+      ],
+      "success": true,
+    },
+    {
+      "results": [
+        "agmsy5@*=;",
+        "agmsy5@*=;",
+      ],
+      "success": true,
+    },
+    {
+      "results": [
+        "ACFHKNPSUX",
+      ],
+      "success": true,
+    },
+  ],
+}
+`;
+
+exports[`記憶を使わない関数の結果 manageTimer 1`] = `
+{
+  "persistentMemory": undefined,
+  "results": [
+    {
+      "error": "タイマー名(timerName)は必須です。",
+    },
+    {
+      "error": "タイマー名(timerName)は必須です。",
+    },
+    {
+      "error": "無効なアクションです: undefined",
+    },
+    {
+      "error": "無効なアクションです: pause",
+    },
+    {
+      "error": "タイマー "契約テスト" が見つかりません。",
+    },
+    {
+      "error": "タイマー "契約テスト" が見つかりません。",
+    },
+    {
+      "error": "タイマーを開始するには、0より大きい分数(durationMinutes)が必要です。",
+    },
+    {
+      "error": "タイマーを開始するには、0より大きい分数(durationMinutes)が必要です。",
+    },
+    {
+      "error": "タイマーを開始するには、0より大きい分数(durationMinutes)が必要です。",
+    },
+    {
+      "error": "タイマーを開始するには、0より大きい分数(durationMinutes)が必要です。",
+    },
+    {
+      "action": "start",
+      "duration": 1.5,
+      "status": "開始しました",
+      "timerName": "契約テスト",
+    },
+    {
+      "action": "check",
+      "duration": 1.5,
+      "remainingTime": 2,
+      "status": "実行中",
+      "timerName": "契約テスト",
+    },
+    {
+      "action": "start",
+      "duration": 10,
+      "status": "開始しました",
+      "timerName": "契約テスト",
+    },
+    {
+      "action": "check",
+      "duration": 10,
+      "remainingTime": 10,
+      "status": "実行中",
+      "timerName": "契約テスト",
+    },
+  ],
+}
+`;
+
+exports[`記憶を使わない関数の結果 manageTimer 2`] = `
+{
+  "persistentMemory": undefined,
+  "results": [
+    {
+      "action": "check",
+      "duration": 10,
+      "remainingTime": 0,
+      "status": "終了",
+      "timerName": "契約テスト",
+    },
+    {
+      "action": "stop",
+      "status": "停止しました",
+      "timerName": "契約テスト",
+    },
+    {
+      "error": "タイマー "契約テスト" が見つかりません。",
+    },
+  ],
+}
+`;
+
+exports[`記憶を使わない関数の結果 manageBackground 1`] = `
+{
+  "persistentMemory": undefined,
+  "results": [
+    {
+      "error": "シーンの説明を指定してください（例: 朝の駅、夕暮れの森、雨の街など）",
+      "message": "",
+      "success": false,
+    },
+    {
+      "error": "シーンの説明を指定してください（例: 朝の駅、夕暮れの森、雨の街など）",
+      "message": "",
+      "success": false,
+    },
+    {
+      "error": "categoryNameとimageNameの両方を指定してください",
+      "message": "",
+      "success": false,
+    },
+    {
+      "error": "categoryNameとimageNameの両方を指定してください",
+      "message": "",
+      "success": false,
+    },
+    {
+      "error": "categoryNameとimageNameの両方を指定してください",
+      "message": "",
+      "success": false,
+    },
+    {
+      "data": {
+        "selectionResult": {
+          "categoryName": "街",
+          "imageName": "夕暮れ",
+          "selectionResult": "街/夕暮れ",
+        },
+      },
+      "message": "シーン「街の夕方」に適した背景画像「街/夕暮れ」を選択しました。一時的に背景を切り替えます。",
+      "success": true,
+    },
+  ],
+}
+`;

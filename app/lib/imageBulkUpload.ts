@@ -1,156 +1,143 @@
-import type { useImageUpload } from '~/composables/useImageUpload'
+import { countImages, type FolderStructure, type OutfitStructure } from '~/lib/imageFolder'
 import { logger } from '~/lib/logger'
+import type { DatabaseOperationResult } from '~/types/database'
 
-/**
- * 画像の一括アップロード処理の共通ロジック
- */
-
-/** ファイル名から拡張子を除いた名前を取得 */
-export const getFileNameWithoutExtension = (filename: string): string => {
-  const lastDotIndex = filename.lastIndexOf('.')
-  if (lastDotIndex === -1 || lastDotIndex === 0) {
-    return filename
-  }
-  return filename.substring(0, lastDotIndex)
+export interface UploadedImage {
+  /** Data URL */
+  base64Data: string
+  mimeType: string
+  size: number
 }
 
-/** データベースアップロード関数の型 */
-export type DbUploadFunction = (imageName: string, base64: string, mimeType: string, size: number) => Promise<{ success: boolean; error?: string }>
+/** 画像ファイルの変換処理。失敗時は null を返し、理由を error に入れる */
+export interface ImageReader {
+  uploadImage: (file: File) => Promise<UploadedImage | null>
+  error: { readonly value: string | null }
+}
 
-/** 一括アップロード結果の型 */
+export interface ImageData {
+  base64: string
+  mimeType: string
+  size: number
+}
+
 export interface BulkUploadResult {
   success: number
   failed: number
   errors: string[]
 }
 
-/** 衣装アップロードデータの型 */
-export interface OutfitUploadData {
-  outfitName: string
-  images: File[]
+export interface CharacterUploadResult<T> extends BulkUploadResult {
+  character: T | null
 }
 
-/** 衣装作成関数の型 */
-export type CreateOutfitFunction = (characterId: string, outfitName: string) => Promise<{ id: string } | null>
+export interface OutfitTarget {
+  characterId: string
+  outfitId: string
+}
 
-/** 画像一括アップロード関数の型 */
-export type UploadImagesFunction = (characterId: string, outfitId: string, files: File[], onProgress?: OnProgressCallback) => Promise<BulkUploadResult>
+type SaveNamedImage = (imageName: string, image: ImageData) => Promise<DatabaseOperationResult>
+type CreateOutfit = (characterId: string, outfitName: string) => Promise<{ id: string } | null>
+type UploadImages = (target: OutfitTarget, files: File[], onProgress?: OnProgressCallback) => Promise<BulkUploadResult>
 
-/** 進捗コールバックの型 */
 export type OnProgressCallback = (current: number, total: number) => void
 
-/**
- * 画像一括アップロード処理を生成するファクトリー関数
- *
- * @param imageUpload - useImageUpload composableのインスタンス
- * @param dbUploadFn - データベースアップロード関数
- * @param componentName - ログ出力用のコンポーネント名
- * @returns 一括アップロード処理を実行する関数
- */
-export const createBulkImageUploader = (imageUpload: ReturnType<typeof useImageUpload>, dbUploadFn: DbUploadFunction, componentName: string) => {
-  return async (files: File[], onProgress?: OnProgressCallback): Promise<BulkUploadResult> => {
-    let successCount = 0
-    let failedCount = 0
-    const errors: string[] = []
-    let processed = 0
+const getErrorMessage = (error: unknown, fallback: string): string => (error instanceof Error ? error.message : fallback)
 
-    for (const file of files) {
-      try {
-        // ファイル名から画像名を取得（拡張子を除く）
-        const imageName = getFileNameWithoutExtension(file.name)
-
-        // useImageUploadでファイルを処理
-        const uploadResult = await imageUpload.uploadImage(file)
-        if (!uploadResult) {
-          failedCount++
-          const errorMessage = imageUpload.error.value || '画像の処理に失敗しました'
-          errors.push(`${imageName}: ${errorMessage}`)
-          logger.warn(`画像の処理失敗: ${imageName}`, { component: componentName })
-          continue
-        }
-
-        // Base64データから実際のデータ部分を抽出
-        const base64 = uploadResult.base64Data.split(',')[1]
-        if (!base64) {
-          failedCount++
-          errors.push(`${imageName}: 画像データの抽出に失敗しました`)
-          logger.warn(`画像のデータ抽出失敗: ${imageName}`, { component: componentName })
-          continue
-        }
-
-        const result = await dbUploadFn(imageName, base64, uploadResult.mimeType, uploadResult.size)
-
-        if (result.success) {
-          successCount++
-          logger.info(`画像をアップロード成功: ${imageName}`, { component: componentName })
-        } else {
-          failedCount++
-          errors.push(`${imageName}: ${result.error}`)
-          logger.warn(`画像のアップロード失敗: ${imageName}`, { component: componentName })
-        }
-      } catch (fileError) {
-        failedCount++
-        const errorMessage = fileError instanceof Error ? fileError.message : 'ファイル処理エラー'
-        errors.push(`${file.name}: ${errorMessage}`)
-        logger.error(`ファイル処理エラー: ${file.name}`, { component: componentName }, fileError)
-      }
-      processed++
-      onProgress?.(processed, files.length)
-    }
-
-    logger.info(`一括アップロード完了: 成功${successCount}件、失敗${failedCount}件`, { component: componentName })
-    return { success: successCount, failed: failedCount, errors }
-  }
+/** ファイル名から拡張子を除いた名前を取得 */
+export const getFileNameWithoutExtension = (filename: string): string => {
+  const lastDotIndex = filename.lastIndexOf('.')
+  return lastDotIndex > 0 ? filename.substring(0, lastDotIndex) : filename
 }
 
 /**
- * 衣装と画像の一括アップロード処理を生成するファクトリー関数
- *
- * @param createOutfit - 衣装作成関数
- * @param uploadImages - 画像一括アップロード関数
- * @param componentName - ログ出力用のコンポーネント名
- * @returns 衣装と画像の一括アップロード処理を実行する関数
+ * 画像ファイルを変換して保存する
+ * @throws {Error} 変換または保存に失敗した場合。message に理由が入る
  */
-export const createBulkOutfitUploader = (createOutfit: CreateOutfitFunction, uploadImages: UploadImagesFunction, componentName: string) => {
-  return async (characterId: string, outfits: OutfitUploadData[], onProgress?: OnProgressCallback): Promise<BulkUploadResult> => {
-    let totalSuccess = 0
-    let totalFailed = 0
-    const allErrors: string[] = []
-    const totalImageCount = outfits.reduce((sum, o) => sum + o.images.length, 0)
-    let processedCount = 0
+export const saveImageFile = async <T>(reader: ImageReader, file: File, save: (image: ImageData) => Promise<DatabaseOperationResult<T>>): Promise<T | null> => {
+  const image = await reader.uploadImage(file)
+  if (!image) throw new Error(reader.error.value ?? '画像の処理に失敗しました')
 
-    for (const outfitData of outfits) {
+  const base64 = image.base64Data.split(',')[1]
+  if (!base64) throw new Error('画像データの抽出に失敗しました')
+
+  const result = await save({ base64, mimeType: image.mimeType, size: image.size })
+  if (!result.success) throw new Error(result.error ?? '画像のアップロードに失敗しました')
+  return result.data ?? null
+}
+
+/** 複数の画像を、ファイル名を画像名として順に保存する関数を作る */
+export const createBulkImageUploader = (reader: ImageReader, saveImage: SaveNamedImage, component: string) => {
+  return async (files: File[], onProgress?: OnProgressCallback): Promise<BulkUploadResult> => {
+    const errors: string[] = []
+    for (const [index, file] of files.entries()) {
+      const imageName = getFileNameWithoutExtension(file.name)
       try {
-        // 衣装を作成
-        const outfit = await createOutfit(characterId, outfitData.outfitName)
-        if (!outfit) {
-          allErrors.push(`衣装「${outfitData.outfitName}」の作成に失敗しました`)
-          totalFailed += outfitData.images.length
-          processedCount += outfitData.images.length
-          onProgress?.(processedCount, totalImageCount)
-          continue
-        }
-
-        // 画像を一括アップロード（進捗をオフセット付きで転送）
-        const currentOffset = processedCount
-        const result = await uploadImages(characterId, outfit.id, outfitData.images, (current, _total) => {
-          onProgress?.(currentOffset + current, totalImageCount)
-        })
-        processedCount += outfitData.images.length
-        totalSuccess += result.success
-        totalFailed += result.failed
-        allErrors.push(...result.errors.map((error) => `衣装「${outfitData.outfitName}」: ${error}`))
-      } catch (outfitError) {
-        const errorMessage = outfitError instanceof Error ? outfitError.message : '衣装処理エラー'
-        allErrors.push(`衣装「${outfitData.outfitName}」: ${errorMessage}`)
-        totalFailed += outfitData.images.length
-        processedCount += outfitData.images.length
-        onProgress?.(processedCount, totalImageCount)
-        logger.error(`衣装処理エラー: ${outfitData.outfitName}`, { component: componentName }, outfitError)
+        await saveImageFile(reader, file, (image) => saveImage(imageName, image))
+      } catch (error) {
+        errors.push(`${imageName}: ${getErrorMessage(error, 'ファイル処理エラー')}`)
+        logger.warn(`画像のアップロードに失敗しました: ${imageName}`, { component }, error)
       }
+      onProgress?.(index + 1, files.length)
+    }
+    return { success: files.length - errors.length, failed: errors.length, errors }
+  }
+}
+
+/** 衣装を作成し、その画像を保存する処理を衣装ごとに行う関数を作る */
+export const createBulkOutfitUploader = (createOutfit: CreateOutfit, uploadImages: UploadImages, component: string) => {
+  const uploadOutfit = async (characterId: string, { outfitName, images }: OutfitStructure, onProgress: (current: number) => void): Promise<BulkUploadResult> => {
+    const giveUp = (error: string): BulkUploadResult => {
+      onProgress(images.length)
+      return { success: 0, failed: images.length, errors: [error] }
     }
 
-    logger.info(`衣装一括処理完了: 成功${totalSuccess}件、失敗${totalFailed}件`, { component: componentName })
-    return { success: totalSuccess, failed: totalFailed, errors: allErrors }
+    try {
+      const outfit = await createOutfit(characterId, outfitName)
+      if (!outfit) return giveUp(`衣装「${outfitName}」の作成に失敗しました`)
+      const result = await uploadImages({ characterId, outfitId: outfit.id }, images, onProgress)
+      return { ...result, errors: result.errors.map((error) => `衣装「${outfitName}」: ${error}`) }
+    } catch (error) {
+      logger.error(`衣装処理エラー: ${outfitName}`, { component }, error)
+      return giveUp(`衣装「${outfitName}」: ${getErrorMessage(error, '衣装処理エラー')}`)
+    }
   }
+
+  return async (characterId: string, outfits: OutfitStructure[], onProgress?: OnProgressCallback): Promise<BulkUploadResult> => {
+    const total: BulkUploadResult = { success: 0, failed: 0, errors: [] }
+    const imageCount = countImages(outfits)
+    let processed = 0
+
+    for (const outfit of outfits) {
+      const offset = processed
+      const result = await uploadOutfit(characterId, outfit, (current) => onProgress?.(offset + current, imageCount))
+      processed += outfit.images.length
+      total.success += result.success
+      total.failed += result.failed
+      total.errors.push(...result.errors)
+    }
+    return total
+  }
+}
+
+/** 複数キャラクターのフォルダを順に登録し、結果を合算する */
+export const uploadCharacterFolders = async <T>(
+  folders: FolderStructure[],
+  uploadFolder: (folder: FolderStructure, onProgress: OnProgressCallback) => Promise<CharacterUploadResult<T>>,
+  onProgress?: OnProgressCallback
+) => {
+  const total = { characters: new Array<T>(), totalSuccess: 0, totalFailed: 0, errors: new Array<string>() }
+  const imageCount = countImages(folders.flatMap((folder) => folder.outfits))
+  let processed = 0
+
+  for (const folder of folders) {
+    const offset = processed
+    const result = await uploadFolder(folder, (current) => onProgress?.(offset + current, imageCount))
+    processed += countImages(folder.outfits)
+    if (result.character) total.characters.push(result.character)
+    total.totalSuccess += result.success
+    total.totalFailed += result.failed
+    total.errors.push(...result.errors)
+  }
+  return total
 }

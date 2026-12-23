@@ -1,11 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "bun run build",
-  "outputDirectory": ".output/public",
+  "framework": "nuxtjs",
+  "buildCommand": "NITRO_PRESET=vercel bun run build",
   "installCommand": "bun install --frozen-lockfile",
-  "rewrites": [
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
-  ],
   "git": {
     "deploymentEnabled": false
   }

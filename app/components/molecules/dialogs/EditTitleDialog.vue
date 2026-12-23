@@ -8,7 +8,6 @@
 
       <div class="py-4">
         <Input
-          ref="titleInput"
           v-model="title"
           placeholder="新しいタイトル"
           @keydown.enter="handleSave"
@@ -18,7 +17,7 @@
       <DialogFooter>
         <Button
           variant="outline"
-          @click="handleCancel"
+          @click="isOpen = false"
         >
           キャンセル
         </Button>
@@ -34,65 +33,25 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, nextTick } from 'vue'
-import type { Ref } from 'vue'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '~/components/ui/dialog'
+import { ref, watch } from 'vue'
 import { Button } from '~/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '~/components/ui/dialog'
 import { Input } from '~/components/ui/input'
 
-interface EditTitleDialogProps {
-  initialTitle?: string
-  modelValue?: boolean
-}
+const isOpen = defineModel<boolean>({ default: false })
+const { initialTitle = '' } = defineProps<{ initialTitle?: string }>()
+const emit = defineEmits<{ save: [title: string] }>()
 
-interface EditTitleDialogEmits {
-  save: [title: string]
-  cancel: []
-  'update:modelValue': [value: boolean]
-}
-
-const props = withDefaults(defineProps<EditTitleDialogProps>(), {
-  initialTitle: '',
-  modelValue: false,
-})
-
-const emit = defineEmits<EditTitleDialogEmits>()
-
-const titleInput: Ref<InstanceType<typeof Input> | null> = ref(null)
 const title = ref('')
-const isOpen = ref(false)
 
-watch(
-  () => props.modelValue,
-  (newValue) => {
-    isOpen.value = newValue
-  }
-)
-
-watch(isOpen, (newValue) => {
-  emit('update:modelValue', newValue)
-})
-
-watch(isOpen, (newValue) => {
-  if (newValue) {
-    title.value = props.initialTitle
-    nextTick(() => {
-      titleInput.value?.$el?.focus?.()
-    })
-  }
+watch(isOpen, () => {
+  title.value = initialTitle
 })
 
 const handleSave = () => {
-  if (title.value.trim()) {
-    emit('save', title.value.trim())
-    isOpen.value = false
-    title.value = ''
-  }
-}
-
-const handleCancel = () => {
-  emit('cancel')
+  const newTitle = title.value.trim()
+  if (!newTitle) return
+  emit('save', newTitle)
   isOpen.value = false
-  title.value = ''
 }
 </script>

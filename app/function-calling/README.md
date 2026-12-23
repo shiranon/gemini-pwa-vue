@@ -9,10 +9,11 @@ AIが適切なタイミングでこれらの関数を呼び出し、アプリケ
 app/function-calling/
 ├── README.md                 # このファイル
 ├── registry.ts              # 関数登録システム
+├── tool.ts                  # 関数の共通処理（失敗の変換、アクションの共通ルール）
+├── memory.ts                # 永続メモリの読み書き
 ├── validation.ts            # バリデーション用ユーティリティ
 ├── random.ts                # ランダム生成ユーティリティ
 ├── selection.ts             # 関数選択ロジック
-├── defaults.ts              # デフォルト設定
 └── functions/               # 個別関数の実装
     ├── datetime.ts          # 日時取得
     ├── rollDice.ts          # ダイスロール
@@ -34,23 +35,17 @@ app/function-calling/
 ```typescript
 // functions/myNewFunction.ts
 import { Type } from '@google/genai'
-import type { FunctionCallArgs, FunctionDeclaration, FunctionExecutionContext } from '~/types/function-calling'
-import { logger } from '~/lib/logger'
+import type { FunctionDeclaration } from '~/types/function-calling'
+import { defineTool, toText } from '~/function-calling/tool'
 
-/**
- * 新しい関数の実装
- */
-export async function myNewFunction(
-  args: FunctionCallArgs,
-  context: FunctionExecutionContext
-): Promise<{ result: string } | { error: string }> {
-  logger.info('[Function Calling] myNewFunctionが呼び出されました', { component: 'myNewFunction' }, context)
-  
-  // 関数の実装
-  const result = '処理結果'
-  
-  return { result }
-}
+export const myNewFunction = defineTool(
+  'myNewFunction',
+  ({ param1 }) => {
+    if (!param1) return { error: "引数 'param1' は必須です。" }
+    return { result: toText(param1) }
+  },
+  (message) => ({ error: `内部エラーが発生しました: ${message}` })
+)
 
 /**
  * 関数の宣言（Gemini AI用）
@@ -101,59 +96,22 @@ export const functionToolDefinitions: FunctionToolDefinition[] = [
 
 ## 📋 関数の実装パターン
 
-### 基本的な構造
+### 引数の検証とエラー
 
-```typescript
-export async function functionName(
-  args: FunctionCallArgs,
-  context: FunctionExecutionContext
-): Promise<SuccessResult | ErrorResult> {
-  // 1. ログ出力
-  logger.info('[Function Calling] functionNameが呼び出されました', { component: 'functionName' }, context)
-  
-  // 2. 引数の検証
-  if (!args.requiredParam) {
-    return { error: '必須パラメータが不足しています' }
-  }
-  
-  // 3. メイン処理
-  try {
-    const result = await mainProcess(args)
-    return { result }
-  } catch (error) {
-    return { error: `エラーが発生しました: ${error.message}` }
-  }
-}
-```
-
-### エラーハンドリング
-
-```typescript
-// バリデーションエラー
-if (!isValidInput(args.input)) {
-  return { error: '無効な入力です' }
-}
-
-// 実行時エラー
-try {
-  const result = await riskyOperation()
-  return { result }
-} catch (error) {
-  logger.error('処理中にエラーが発生', { component: 'functionName' }, error)
-  return { error: `エラー: ${error.message}` }
-}
-```
+引数の誤りは、AIが直せるように説明を `{ error }` などの結果として返します。
+想定外の例外は `defineTool` が受け止め、3番目の引数で渡した形の結果に変えます。関数の中に try/catch は要りません。
 
 ### 永続メモリの使用
 
 ```typescript
-// 永続メモリへのアクセス
-const persistentMemory = context.persistentMemory || {}
-const data = persistentMemory.myData || {}
+import { openMemory, openSection } from '~/function-calling/memory'
 
-// データの更新
-persistentMemory.myData = updatedData
+// persistentMemory.myData を開く（無ければ空で作る）。書き込みはそのまま保存される
+const data = openSection(openMemory(context), 'myData')
+data.count = 1
 ```
+
+保存される形は既存のチャットと互換でなければなりません。変更したら `tests/function-calling/contract.spec.ts` で確認してください。
 
 ## 🏷️ メタデータの設定
 
@@ -177,7 +135,7 @@ meta: {
 ### バリデーション (`validation.ts`)
 
 ```typescript
-import { isInteger, isPositiveInteger, isNonEmptyString } from '~/function-calling/validation'
+import { isInteger, isPositiveInteger } from '~/function-calling/validation'
 
 // 使用例
 if (!isPositiveInteger(args.count)) {
@@ -238,18 +196,17 @@ describe('myNewFunction', () => {
 - 複数のアクション（add/remove/check）
 - データの整合性管理
 
-### 非同期関数（`manageBackground.ts`）
-- データベースからの動的データ取得
-- 非同期での宣言生成
+### 宣言が変わる関数（`manageBackground.ts`）
+- 登録済みの背景画像の一覧を宣言に含める
+- 一覧の取得と更新は `useFunctionCalling.ts` が行う
 
 ## ⚠️ 注意事項
 
 1. **関数名の一意性**: 各関数は一意の名前を持つ必要があります
-2. **エラーハンドリング**: 必ず適切なエラーハンドリングを実装してください
-3. **ログ出力**: デバッグのために適切なログを出力してください
-4. **型安全性**: TypeScriptの型を適切に使用してください
-5. **テスト**: 新しい関数には必ずテストを追加してください
-6. **ドキュメント**: 関数の目的と使用方法を明確にドキュメント化してください
+2. **ログ出力**: 引数と結果は `executeFunction` が記録するため、関数の中では不要です
+3. **型安全性**: AIが渡す値は型を確かめてから使ってください
+4. **テスト**: 新しい関数には必ずテストを追加してください
+5. **ドキュメント**: 関数の目的と使用方法を明確にドキュメント化してください
 
 ## 🔄 関数の更新・削除
 

@@ -1,16 +1,19 @@
 <template>
   <div class="max-w-full space-y-3 overflow-hidden">
     <div
-      class="message-bubble border-border relative ml-2 max-w-full border shadow-sm transition-all duration-200 sm:ml-4 md:ml-8"
-      :style="userBubbleStyle"
+      class="border-border relative ml-2 max-w-full transform-[translateZ(0)] border wrap-break-word hyphens-auto shadow-sm transition-all duration-200 sm:ml-4 md:ml-8"
+      :style="getBubbleStyle(appearance, appearance.userBubbleColor, 0.45)"
     >
       <div
-        class="mb-2"
-        :style="messageTextStyle"
+        class="mb-2 leading-[1.6]"
+        :style="{ fontSize: `${appearance.messageFontSize}px` }"
       >
         こんにちは！これはメッセージ外観プレビューです。
         <br />
-        <strong>太字</strong>や<em>斜体</em>、<code>コード</code>も表示されます。
+        <strong class="font-semibold">太字</strong>や<em>斜体</em>、<code
+          class="text-foreground rounded bg-[color-mix(in_srgb,var(--foreground)_12%,var(--background))] px-1 py-0.5 font-['Courier_New',Courier,monospace] text-[0.875em]"
+          >コード</code
+        >も表示されます。
       </div>
       <div class="text-muted-foreground mt-2 text-sm">
         {{ formatMessageTimestamp(Date.now()) }}
@@ -18,8 +21,8 @@
     </div>
 
     <div
-      class="message-bubble border-border relative mr-2 max-w-full border shadow-sm transition-all duration-200 sm:mr-4 md:mr-8"
-      :style="assistantBubbleStyle"
+      class="border-border relative mr-2 max-w-full transform-[translateZ(0)] border wrap-break-word hyphens-auto shadow-sm transition-all duration-200 sm:mr-4 md:mr-8"
+      :style="getBubbleStyle(appearance, appearance.assistantBubbleColor, 0.35)"
     >
       <div class="mt-3 space-y-2">
         <img
@@ -27,28 +30,29 @@
           alt="Sample preview"
           loading="lazy"
           decoding="async"
+          class="bg-background border-foreground/12 block h-auto max-w-full border"
           :style="previewImageStyle"
         />
       </div>
 
       <div
-        class="border-border bg-muted/70 mt-3 rounded-md border p-3 shadow-sm"
-        :style="functionCallStyle"
+        class="border-border bg-muted/70 text-foreground mt-3 rounded-md border p-3 leading-normal shadow-sm"
+        :style="{ ...textStyle, fontSize: `${appearance.functionCallFontSize}px` }"
       >
         <div class="text-primary flex items-center justify-between font-medium">
           <span>summarizeDocument</span>
           <span class="bg-primary/10 text-primary rounded px-2 py-0.5 text-xs">42ms</span>
         </div>
         <pre
-          class="border-primary/30 bg-primary/10 text-primary mt-2 overflow-x-auto rounded border p-2"
-          :style="codeSampleStyle"
+          class="text-foreground mt-2 overflow-x-auto rounded border border-[color-mix(in_srgb,var(--primary)_25%,var(--border))] bg-[color-mix(in_srgb,var(--foreground)_8%,var(--background))] p-2 leading-normal"
+          :style="{ ...textStyle, fontSize: `${Math.max(appearance.functionCallFontSize - 1, 10)}px` }"
         >
 {"url": "https://example.com"}</pre>
       </div>
 
       <div
-        class="border-border bg-muted/70 mt-3 rounded-md border p-3"
-        :style="thoughtStyle"
+        class="border-border bg-muted/70 text-foreground mt-3 rounded-md border p-3 leading-[1.55]"
+        :style="{ ...textStyle, fontSize: `${appearance.thoughtFontSize}px` }"
       >
         <div class="text-muted-foreground mb-1 flex items-center gap-2 font-medium">
           <Icon
@@ -70,149 +74,23 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
 import { computed } from 'vue'
+import { getBubbleStyle, getImageMargins, type MessageAppearance } from '~/lib/appearance'
 import { formatMessageTimestamp } from '~/lib/format'
-import { hexToRgba } from '~/lib/color'
-
-interface MessageBubblePreviewAppearance {
-  fontFamily: string
-  messageFontSize: number
-  functionCallFontSize: number
-  thoughtFontSize: number
-  bubbleRadius: number
-  bubblePaddingX: number
-  bubblePaddingY: number
-  imageWidthPercent: number | null
-  imageJustify: 'start' | 'center' | 'end'
-  userBubbleColor: string
-  assistantBubbleColor: string
-  opacity: number
-}
-
-const DEFAULT_APPEARANCE: MessageBubblePreviewAppearance = {
-  fontFamily: 'system-ui, -apple-system, "Segoe UI", sans-serif',
-  messageFontSize: 16,
-  functionCallFontSize: 14,
-  thoughtFontSize: 13,
-  bubbleRadius: 16,
-  bubblePaddingX: 20,
-  bubblePaddingY: 16,
-  imageWidthPercent: null,
-  imageJustify: 'start',
-  userBubbleColor: '#eff6ff',
-  assistantBubbleColor: '#ffffff',
-  opacity: 0.9,
-}
 
 const props = defineProps<{
-  appearance?: MessageBubblePreviewAppearance
+  appearance: MessageAppearance
 }>()
 
-const normalizedAppearance = computed(() => ({
-  ...DEFAULT_APPEARANCE,
-  ...(props.appearance ?? {}),
-}))
+const textStyle = computed(() => ({ fontFamily: props.appearance.fontFamily || 'var(--message-font-family)' }))
 
-const bubbleBaseStyle = computed(() => ({
-  fontFamily: normalizedAppearance.value.fontFamily || 'var(--message-font-family)',
-  borderRadius: `${normalizedAppearance.value.bubbleRadius}px`,
-  padding: `${normalizedAppearance.value.bubblePaddingY}px ${normalizedAppearance.value.bubblePaddingX}px`,
-}))
-
-const messageTextStyle = computed(() => ({
-  fontSize: `${normalizedAppearance.value.messageFontSize}px`,
-  lineHeight: 1.6,
-}))
-
-const userBubbleStyle = computed(() => ({
-  ...bubbleBaseStyle.value,
-  fontFamily: normalizedAppearance.value.fontFamily || 'var(--message-font-family)',
-  backgroundColor: hexToRgba(normalizedAppearance.value.userBubbleColor, normalizedAppearance.value.opacity),
-  borderColor: hexToRgba(normalizedAppearance.value.userBubbleColor, 0.45),
-  color: 'var(--foreground)',
-}))
-
-const assistantBubbleStyle = computed(() => ({
-  ...bubbleBaseStyle.value,
-  fontFamily: normalizedAppearance.value.fontFamily || 'var(--message-font-family)',
-  backgroundColor: hexToRgba(normalizedAppearance.value.assistantBubbleColor, normalizedAppearance.value.opacity),
-  borderColor: hexToRgba(normalizedAppearance.value.assistantBubbleColor, 0.35),
-  color: 'var(--foreground)',
-}))
-
-const functionCallStyle = computed(() => ({
-  fontSize: `${normalizedAppearance.value.functionCallFontSize}px`,
-  lineHeight: 1.5,
-  fontFamily: normalizedAppearance.value.fontFamily || 'var(--message-font-family)',
-  color: 'var(--foreground)',
-}))
-
-const codeSampleStyle = computed(() => ({
-  fontSize: `${Math.max(normalizedAppearance.value.functionCallFontSize - 1, 10)}px`,
-  lineHeight: 1.5,
-  fontFamily: normalizedAppearance.value.fontFamily || 'var(--message-font-family)',
-  color: 'var(--foreground)',
-}))
-
-const thoughtStyle = computed(() => ({
-  fontSize: `${normalizedAppearance.value.thoughtFontSize}px`,
-  lineHeight: 1.55,
-  fontFamily: normalizedAppearance.value.fontFamily || 'var(--message-font-family)',
-  color: 'var(--foreground)',
-}))
-
-const previewImageStyle = computed(() => ({
-  width: `${normalizedAppearance.value.imageWidthPercent ?? 100}%`,
-  maxWidth: '100%',
-  height: 'auto',
-  borderRadius: `${Math.max(normalizedAppearance.value.bubbleRadius - 4, 4)}px`,
-  border: '1px solid color-mix(in srgb, var(--foreground) 12%, transparent)',
-  backgroundColor: 'var(--background)',
-  display: 'block',
-  marginInlineStart: getMargins(normalizedAppearance.value.imageJustify).start,
-  marginInlineEnd: getMargins(normalizedAppearance.value.imageJustify).end,
-}))
-
-function getMargins(justify: 'start' | 'center' | 'end') {
-  switch (justify) {
-    case 'center':
-      return { start: 'auto', end: 'auto' }
-    case 'end':
-      return { start: 'auto', end: '0' }
-    case 'start':
-    default:
-      return { start: '0', end: 'auto' }
+const previewImageStyle = computed(() => {
+  const { imageWidthPercent, bubbleRadius, imageJustify } = props.appearance
+  const margins = getImageMargins(imageJustify)
+  return {
+    width: `${imageWidthPercent ?? 100}%`,
+    borderRadius: `${Math.max(bubbleRadius - 4, 4)}px`,
+    marginInlineStart: margins.start,
+    marginInlineEnd: margins.end,
   }
-}
+})
 </script>
-
-<style scoped>
-.message-bubble {
-  word-wrap: break-word;
-  overflow-wrap: break-word;
-  hyphens: auto;
-  transform: translateZ(0);
-}
-
-.message-bubble code {
-  background-color: color-mix(in srgb, var(--foreground) 12%, var(--background));
-  color: var(--foreground);
-  padding: 0.125rem 0.25rem;
-  border-radius: 0.25rem;
-  font-family: 'Courier New', Courier, monospace;
-  font-size: 0.875em;
-}
-
-.message-bubble pre {
-  background-color: color-mix(in srgb, var(--foreground) 8%, var(--background));
-  border: 1px solid color-mix(in srgb, var(--primary) 25%, var(--border));
-  color: var(--foreground);
-}
-
-.message-bubble strong {
-  font-weight: 600;
-}
-
-.message-bubble em {
-  font-style: italic;
-}
-</style>

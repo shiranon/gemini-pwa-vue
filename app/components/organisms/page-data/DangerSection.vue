@@ -11,8 +11,7 @@
         description="すべてのチャット履歴とメッセージを完全に削除します。設定は保持されます。"
         icon="material-symbols:delete"
         button-text="全チャットを削除"
-        :disabled="loading"
-        @action="$emit('clear-chats')"
+        @action="clearChats"
       />
 
       <DangerCard
@@ -20,8 +19,7 @@
         description="すべてのチャット履歴、設定、その他のデータを完全に削除します。"
         icon="material-symbols:warning"
         button-text="全データを削除"
-        :disabled="loading"
-        @action="$emit('clear-all-data')"
+        @action="clearEverything"
       />
     </div>
   </div>
@@ -29,14 +27,7 @@
 
 <script setup lang="ts">
 import DangerCard from '~/components/molecules/page-data/DangerCard.vue'
+import { useDataPage } from '~/composables/useDataManagement'
 
-interface Props {
-  loading: boolean
-}
-
-defineProps<Props>()
-defineEmits<{
-  'clear-chats': []
-  'clear-all-data': []
-}>()
+const { clearChats, clearEverything } = useDataPage()
 </script>

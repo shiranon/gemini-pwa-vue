@@ -1,30 +1,25 @@
 <template>
-  <div class="border-border bg-card text-card-foreground mb-4 rounded-md border p-3">
-    <div class="mb-2 flex items-center justify-between text-xs">
-      <span class="text-muted-foreground">チャット数:</span>
-      <span class="text-foreground font-medium">{{ stats?.totalChats || 0 }}件</span>
-    </div>
-    <div class="mb-2 flex items-center justify-between text-xs">
-      <span class="text-muted-foreground">メッセージ数:</span>
-      <span class="text-foreground font-medium">{{ stats?.totalMessages || 0 }}件</span>
-    </div>
-    <div class="flex items-center justify-between text-xs">
-      <span class="text-muted-foreground">データサイズ:</span>
-      <span class="text-foreground font-medium">{{ databaseSize }}</span>
+  <div class="border-border bg-card text-card-foreground mb-4 space-y-2 rounded-md border p-3">
+    <div
+      v-for="item in items"
+      :key="item.label"
+      class="flex items-center justify-between text-xs"
+    >
+      <span class="text-muted-foreground">{{ item.label }}:</span>
+      <span class="text-foreground font-medium">{{ item.value }}</span>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-interface DatabaseStats {
-  totalChats: number
-  totalMessages: number
-}
+import { computed } from 'vue'
+import { useDataPage } from '~/composables/useDataManagement'
 
-interface Props {
-  stats: DatabaseStats | null
-  databaseSize: string
-}
+const { stats, databaseSize } = useDataPage()
 
-defineProps<Props>()
+const items = computed(() => [
+  { label: 'チャット数', value: `${stats.value?.totalChats ?? 0}件` },
+  { label: 'メッセージ数', value: `${stats.value?.totalMessages ?? 0}件` },
+  { label: 'データサイズ', value: databaseSize.value },
+])
 </script>

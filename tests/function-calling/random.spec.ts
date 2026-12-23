@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { getRandomElement, getRandomElements, getRandomIndex, getRandomInt, getRandomString } from '~/function-calling/random'
+import { getRandomElement, getRandomIndex, getRandomInt, getRandomString } from '~/function-calling/random'
 
 describe('random utilities', () => {
   describe('getRandomInt', () => {
@@ -155,101 +155,6 @@ describe('random utilities', () => {
     })
   })
 
-  describe('getRandomElements', () => {
-    it('指定した個数の要素をランダムに選択する', () => {
-      const array = ['a', 'b', 'c', 'd', 'e']
-      const result = getRandomElements(array, 3)
-
-      expect(result).toHaveLength(3)
-      for (const element of result) {
-        expect(array).toContain(element)
-      }
-
-      // 重複がないことを確認
-      expect(new Set(result).size).toBe(3)
-    })
-
-    it('配列の長さ以上を要求した場合、全要素を返す', () => {
-      const array = ['a', 'b', 'c']
-      const result = getRandomElements(array, 5)
-
-      expect(result).toHaveLength(3)
-      expect(result.sort()).toEqual(['a', 'b', 'c'])
-    })
-
-    it('0個を要求した場合、空配列を返す', () => {
-      const array = ['a', 'b', 'c']
-      const result = getRandomElements(array, 0)
-
-      expect(result).toHaveLength(0)
-      expect(result).toEqual([])
-    })
-
-    it('単一要素の配列から1個選択できる', () => {
-      const array = ['only']
-      const result = getRandomElements(array, 1)
-
-      expect(result).toHaveLength(1)
-      expect(result[0]).toBe('only')
-    })
-
-    it('空配列に対して空配列を返す', () => {
-      const result = getRandomElements([], 3)
-      expect(result).toHaveLength(0)
-      expect(result).toEqual([])
-    })
-
-    it('重複なしで選択される', () => {
-      const array = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-
-      for (let i = 0; i < 50; i++) {
-        const result = getRandomElements(array, 5)
-        expect(new Set(result).size).toBe(5) // 重複なし
-
-        for (const element of result) {
-          expect(array).toContain(element)
-        }
-      }
-    })
-
-    it('大きな配列で効率的に動作する', () => {
-      const array = Array.from({ length: 1000 }, (_, i) => i)
-      const result = getRandomElements(array, 100)
-
-      expect(result).toHaveLength(100)
-      expect(new Set(result).size).toBe(100) // 重複なし
-
-      for (const element of result) {
-        expect(array).toContain(element)
-      }
-    })
-
-    it('統計的にランダムな選択を行う', () => {
-      const array = ['a', 'b', 'c', 'd', 'e', 'f']
-      const counts = new Map<string, number>()
-      const iterations = 5000
-
-      // 統計データを収集（毎回3個選択）
-      for (let i = 0; i < iterations; i++) {
-        const result = getRandomElements(array, 3)
-        for (const element of result) {
-          counts.set(element, (counts.get(element) || 0) + 1)
-        }
-      }
-
-      // 各要素が期待される頻度の範囲内にあることを確認
-      // 6個中3個選ぶので、各要素が選ばれる確率は3/6 = 0.5
-      const expectedFreq = iterations * 0.5
-      const tolerance = expectedFreq * 0.15 // 15%の許容誤差
-
-      for (const element of array) {
-        const count = counts.get(element) || 0
-        expect(count).toBeGreaterThan(expectedFreq - tolerance)
-        expect(count).toBeLessThan(expectedFreq + tolerance)
-      }
-    })
-  })
-
   describe('getRandomString', () => {
     it('指定した長さの文字列を生成する', () => {
       for (const length of [1, 5, 10, 20, 100]) {
@@ -347,7 +252,6 @@ describe('random utilities', () => {
       expect(() => getRandomInt(1, 10)).not.toThrow()
       expect(() => getRandomIndex(10)).not.toThrow()
       expect(() => getRandomElement([1, 2, 3])).not.toThrow()
-      expect(() => getRandomElements([1, 2, 3], 2)).not.toThrow()
       expect(() => getRandomString(10)).not.toThrow()
     })
 

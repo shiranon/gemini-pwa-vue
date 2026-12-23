@@ -43,7 +43,7 @@
           </label>
           <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
             <label
-              v-for="character in imageStats?.characters || []"
+              v-for="character in imageStats?.characters"
               :key="character.id"
               class="hover:bg-muted/50 flex items-center space-x-2 rounded-md border p-2"
             >
@@ -93,14 +93,14 @@
     <!-- エクスポートボタン -->
     <div class="flex flex-col gap-3 sm:flex-row">
       <button
+        type="button"
         :disabled="isLoading || !hasSelectedImages"
         class="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-transparent px-4 py-2 text-sm font-medium transition-all disabled:cursor-not-allowed disabled:opacity-50"
-        @click="handleExport"
+        @click="exportImages(selectedCharacterIds, exportOptions)"
       >
         <Loader2
           v-if="isLoading"
-          :class="{ 'animate-spin': isLoading }"
-          class="h-4 w-4"
+          class="h-4 w-4 animate-spin"
         />
         <Download
           v-else
@@ -110,9 +110,10 @@
       </button>
 
       <button
+        type="button"
         :disabled="isLoading"
         class="border-border bg-muted text-foreground hover:bg-muted/80 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md border px-4 py-2 text-sm font-medium transition-all disabled:cursor-not-allowed disabled:opacity-50"
-        @click="handleRefresh"
+        @click="loadImageStats"
       >
         <RefreshCw class="h-4 w-4" />
         統計を更新
@@ -150,84 +151,32 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
-import { Image, Download, RefreshCw, AlertCircle, Loader2 } from 'lucide-vue-next'
+import { computed, onMounted, ref } from 'vue'
+import { AlertCircle, Download, Image, Loader2, RefreshCw } from 'lucide-vue-next'
 import { useImageExport } from '~/composables/useImageExport'
+import { formatFileSize } from '~/lib/format'
+import type { ImageExportOptions } from '~/lib/imageExport'
 
-const { isLoading, error, progress, getImageStats, getAllImageData, filterImages, exportImagesAsZip, formatFileSize } = useImageExport()
+const { isLoading, error, progress, getImageStats, exportImages } = useImageExport()
 
-// 状態管理
-const imageStats = ref<{
-  totalImages: number
-  totalSize: number
-  characters: { id: string; name: string; imageCount: number }[]
-  outfits: { id: string; characterId: string; name: string; imageCount: number }[]
-} | null>(null)
-
+const imageStats = ref<Awaited<ReturnType<typeof getImageStats>>>(null)
 const selectedCharacterIds = ref<string[]>([])
 const selectAllCharacters = ref(false)
+const exportOptions = ref<ImageExportOptions>({ includeMetadata: true, folderStructure: 'hierarchical' })
 
-const exportOptions = ref({
-  includeMetadata: true,
-  folderStructure: 'hierarchical' as 'flat' | 'hierarchical',
-})
-
-// 計算プロパティ
-
-const hasSelectedImages = computed(() => {
-  if (!imageStats.value) return false
-
-  if (selectedCharacterIds.value.length === 0) return false
-
-  // 選択されたキャラクターの画像があるかチェック
-  return imageStats.value.characters.some((char) => selectedCharacterIds.value.includes(char.id) && char.imageCount > 0)
-})
-
-// メソッド
-const loadImageStats = async () => {
-  const stats = await getImageStats()
-  if (stats) {
-    imageStats.value = stats
-    // デフォルトで全キャラクターを選択
-    selectedCharacterIds.value = stats.characters.map((c) => c.id)
-    selectAllCharacters.value = true
-  }
-}
-
-const handleExport = async () => {
-  if (!imageStats.value) return
-
-  const data = await getAllImageData()
-  if (!data) return
-
-  const filteredImages = filterImages(data.images, data.characters, data.outfits, {
-    characterIds: selectedCharacterIds.value,
-  })
-
-  if (filteredImages.length === 0) {
-    // エラーメッセージを表示するために一時的にerrorを設定
-    // 実際のエラーハンドリングはuseImageExport内で行う
-    console.warn('エクスポートする画像がありません')
-    return
-  }
-
-  await exportImagesAsZip(filteredImages, data.characters, data.outfits, exportOptions.value)
-}
-
-const handleRefresh = async () => {
-  await loadImageStats()
-}
+const hasSelectedImages = computed(() => imageStats.value?.characters.some(({ id, imageCount }) => selectedCharacterIds.value.includes(id) && imageCount > 0) ?? false)
 
 const toggleAllCharacters = () => {
-  if (selectAllCharacters.value) {
-    selectedCharacterIds.value = imageStats.value?.characters.map((c) => c.id) || []
-  } else {
-    selectedCharacterIds.value = []
-  }
+  selectedCharacterIds.value = selectAllCharacters.value && imageStats.value ? imageStats.value.characters.map(({ id }) => id) : []
 }
 
-// ライフサイクル
-onMounted(() => {
-  loadImageStats()
-})
+const loadImageStats = async () => {
+  const stats = await getImageStats()
+  if (!stats) return
+  imageStats.value = stats
+  selectAllCharacters.value = true
+  toggleAllCharacters()
+}
+
+onMounted(loadImageStats)
 </script>

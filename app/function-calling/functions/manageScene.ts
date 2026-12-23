@@ -3,191 +3,71 @@
  */
 
 import { Type } from '@google/genai'
-import type { FunctionCallArgs, FunctionDeclaration, FunctionExecutionContext } from '~/types/function-calling'
-import { logger } from '~/lib/logger'
+import type { FunctionDeclaration } from '~/types/function-calling'
+import { isMemory, openMemory, type Memory } from '~/function-calling/memory'
+import { defineTool, toText, unknownAction, withDefault } from '~/function-calling/tool'
 
-/**
- * シーン情報の型定義
- */
-interface SceneInfo {
-  sceneId?: string
-  location?: string
-  timeOfDay?: string
-  mood?: string
-  pov?: string
-  notes?: string
-}
-
-/**
- * シーン管理の結果型定義
- */
-interface SceneManagementResult {
+interface SceneResult {
   success: boolean
-  currentScene: SceneInfo
+  currentScene: Memory
   message: string
   error?: string
 }
 
-/**
- * 物語のシーン（場所、時間、雰囲気など）を管理する関数
- *
- * Gemini AIのFunction Calling機能を通じて、物語のシーン情報を管理します。
- * 場所、時間帯、雰囲気、視点などの情報を設定・取得し、シーンの履歴を
- * スタック形式で管理できます。新しいシーンへの移行や前のシーンへの
- * 戻り機能も提供します。
- *
- * @async
- * @function manageScene
- * @param {FunctionCallArgs} args - Function Callingの引数
- * @param {string} args.action - 実行するアクション（必須）
- *   - "get": 現在のシーン情報を取得
- *   - "set": 現在のシーンの情報を更新
- *   - "push": 新しいシーンに移行（シーンスタックに追加）
- *   - "pop": 前のシーンに戻る（シーンスタックから削除）
- * @param {string} [args.sceneId] - シーンを識別するための一意のID
- * @param {string} [args.location] - 場所名
- * @param {string} [args.timeOfDay] - 時間帯
- *   指定可能な値: "morning", "noon", "evening", "night"
- * @param {string} [args.mood] - 雰囲気
- *   指定可能な値: "sweet", "calm", "tense", "dark", "mysterious", "romantic", "action", "dramatic"
- * @param {string} [args.pov] - 視点
- *   指定可能な値: "first", "third"
- * @param {string} [args.notes] - その他のメモや詳細情報
- * @param {FunctionExecutionContext} context - Function Callingの実行コンテキスト
- * @returns {Promise<SceneManagementResult>} 操作結果を含むオブジェクト
- *   - `success`: 操作が成功したかどうか
- *   - `currentScene`: 現在のシーン情報
- *   - `message`: 操作結果の説明メッセージ
- *   - `error`: エラーメッセージ（エラー時）
- *
- * @throws {Error} 必須引数が不足している場合
- * @throws {Error} 無効なアクションが指定された場合
- * @throws {Error} これ以上前のシーンに戻れない場合（popアクション時）
- */
-export async function manageScene(args: FunctionCallArgs, context: FunctionExecutionContext): Promise<SceneManagementResult> {
-  logger.info(`[Function Calling] manageSceneが呼び出されました。コンテキスト:`, { component: 'manageScene' }, context)
+const createInitialScene = (): Memory => ({ sceneId: 'initial', location: '不明な場所' })
 
-  try {
-    const { action, ...sceneDetails } = args as {
-      action: string
-      sceneId?: string
-      location?: string
-      timeOfDay?: string
-      mood?: string
-      pov?: string
-      notes?: string
-    }
-
-    if (!action) {
-      return {
-        success: false,
-        currentScene: { sceneId: 'initial', location: '不明な場所' },
-        message: '',
-        error: "引数 'action' は必須です。",
-      }
-    }
-
-    // persistentMemoryの初期化
-    if (!context.persistentMemory) {
-      context.persistentMemory = {}
-    }
-    if (!Array.isArray(context.persistentMemory.sceneStack)) {
-      context.persistentMemory.sceneStack = [{ sceneId: 'initial', location: '不明な場所' }]
-    }
-
-    const sceneStack = context.persistentMemory.sceneStack as SceneInfo[]
-    let message: string
-    let currentScene = sceneStack[sceneStack.length - 1]!
-
-    switch (action) {
-      case 'get': {
-        message = `現在のシーン情報を取得しました。`
-        const getResult: SceneManagementResult = {
-          success: true,
-          currentScene: currentScene,
-          message,
-        }
-        logger.info(`[Function Calling] manageScene: 取得結果:`, { component: 'manageScene' }, getResult)
-        return getResult
-      }
-
-      case 'set': {
-        Object.keys(sceneDetails).forEach((key) => {
-          if (sceneDetails[key as keyof typeof sceneDetails] !== undefined) {
-            currentScene[key as keyof SceneInfo] = sceneDetails[key as keyof typeof sceneDetails]
-          }
-        })
-        message = `シーン情報を更新しました。現在の場所: ${currentScene.location || '未設定'}`
-        break
-      }
-
-      case 'push': {
-        const newScene: SceneInfo = { ...currentScene, ...sceneDetails }
-        sceneStack.push(newScene)
-        message = `新しいシーン「${newScene.location || '新しい場所'}」に移行しました。`
-        break
-      }
-
-      case 'pop': {
-        if (sceneStack.length <= 1) {
-          return {
-            success: false,
-            currentScene: currentScene,
-            message: '',
-            error: 'これ以上前のシーンに戻ることはできません。',
-          }
-        }
-        const poppedScene = sceneStack.pop()!
-        currentScene = sceneStack[sceneStack.length - 1]!
-        message = `シーン「${poppedScene.location || '前の場所'}」から「${currentScene.location || '現在の場所'}」に戻りました。`
-        break
-      }
-
-      default:
-        return {
-          success: false,
-          currentScene: currentScene,
-          message: '',
-          error: `無効なアクションです: ${action}`,
-        }
-    }
-
-    const finalCurrentScene = sceneStack[sceneStack.length - 1]!
-    const result: SceneManagementResult = {
-      success: true,
-      currentScene: finalCurrentScene,
-      message,
-    }
-
-    logger.info(`[Function Calling] manageScene: 処理完了:`, { component: 'manageScene' }, result)
-    return result
-  } catch (error) {
-    logger.info(`[Function Calling] manageSceneでエラーが発生しました:`, { component: 'manageScene' }, error)
-    return {
-      success: false,
-      currentScene: { sceneId: 'initial', location: '不明な場所' },
-      message: '',
-      error: `内部エラーが発生しました: ${(error as Error).message}`,
-    }
-  }
+const openSceneStack = (memory: Memory): unknown[] => {
+  if (Array.isArray(memory.sceneStack) && memory.sceneStack.length > 0) return memory.sceneStack
+  memory.sceneStack = [createInitialScene()]
+  return openSceneStack(memory)
 }
 
-/**
- * manageScene関数のGemini AI Function Calling宣言
- *
- * Gemini AIのFunction Calling機能で使用するための関数宣言オブジェクトです。
- * この宣言により、Gemini AIがmanageScene関数を認識し、
- * 適切なタイミングで呼び出すことができます。
- *
- * @constant {FunctionDeclaration} manageSceneDeclaration
- * @property {string} name - 関数名（"manageScene"）
- * @property {string} description - 関数の説明文（Gemini AIが理解するための日本語説明）
- * @property {object} parameters - 関数のパラメータ定義
- * @property {Type} parameters.type - パラメータの型（OBJECT）
- * @property {object} parameters.properties - パラメータのプロパティ定義
- * @property {string[]} parameters.required - 必須パラメータの配列
- *
- */
+const getCurrentScene = (sceneStack: unknown[]): Memory => {
+  const scene = sceneStack.at(-1)
+  if (!isMemory(scene)) throw new Error('保存済みのシーンを読み取れません。')
+  return scene
+}
+
+const getLocation = (scene: unknown, fallback: string): string => toText(withDefault(isMemory(scene) && scene.location, fallback))
+
+const fail = (currentScene: Memory, error: string) => ({ success: false, currentScene, message: '', error })
+
+export const manageScene = defineTool<SceneResult>(
+  'manageScene',
+  ({ action, ...details }, context) => {
+    if (!action) return fail(createInitialScene(), "引数 'action' は必須です。")
+
+    const sceneStack = openSceneStack(openMemory(context))
+    const scene = getCurrentScene(sceneStack)
+    // 後の呼び出しでシーンが変わっても返した結果は変わらないよう、写しを返す
+    const succeed = (message: string) => ({ success: true, currentScene: { ...getCurrentScene(sceneStack) }, message })
+
+    switch (action) {
+      case 'get':
+        return succeed('現在のシーン情報を取得しました。')
+
+      case 'set':
+        Object.assign(scene, Object.fromEntries(Object.entries(details).filter(([, value]) => value !== undefined)))
+        return succeed(`シーン情報を更新しました。現在の場所: ${getLocation(scene, '未設定')}`)
+
+      case 'push': {
+        const newScene = { ...scene, ...details }
+        sceneStack.push(newScene)
+        return succeed(`新しいシーン「${getLocation(newScene, '新しい場所')}」に移行しました。`)
+      }
+
+      case 'pop':
+        if (sceneStack.length <= 1) return fail({ ...scene }, 'これ以上前のシーンに戻ることはできません。')
+        sceneStack.pop()
+        return succeed(`シーン「${getLocation(scene, '前の場所')}」から「${getLocation(sceneStack.at(-1), '現在の場所')}」に戻りました。`)
+
+      default:
+        return fail({ ...scene }, unknownAction(action))
+    }
+  },
+  (message) => fail(createInitialScene(), `内部エラーが発生しました: ${message}`)
+)
+
 export const manageSceneDeclaration: FunctionDeclaration = {
   name: 'manageScene',
   description: '物語のシーン（場所、時間、雰囲気など）を管理します。シーンの設定、取得、新しいシーンへの移行、前のシーンへの戻りが可能です。',

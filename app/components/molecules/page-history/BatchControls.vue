@@ -1,92 +1,55 @@
 <template>
-  <div class="border-primary/30 bg-primary/10 rounded-lg border p-4">
-    <div class="flex items-center justify-between">
-      <div class="flex items-center gap-4">
-        <div class="flex items-center gap-2">
-          <Checkbox
-            :model-value="selectAllChecked"
-            @update:model-value="handleSelectAll"
-          />
-          <label class="text-foreground text-sm"> 全て選択 ({{ selectedCount }} / {{ totalCount }} 選択中) </label>
-        </div>
-      </div>
+  <div class="border-primary/30 bg-primary/10 flex items-center justify-between rounded-lg border p-4">
+    <div class="flex items-center gap-2">
+      <Checkbox
+        :model-value="isAllSelected"
+        @update:model-value="$event === true ? selectAll() : clearSelection()"
+      />
+      <label class="text-foreground text-sm"> 全て選択 ({{ selectedIds.size }} / {{ visibleChats.length }} 選択中) </label>
+    </div>
 
-      <div class="flex items-center gap-2">
-        <Button
-          :disabled="selectedCount === 0"
-          variant="default"
-          size="sm"
-          @click="$emit('batch-export')"
-        >
-          <template #icon>
-            <Icon icon="material-symbols:download" />
-          </template>
-          エクスポート
-        </Button>
+    <div class="flex items-center gap-2">
+      <Button
+        :disabled="selectedIds.size === 0"
+        size="sm"
+        @click="batchExport"
+      >
+        エクスポート
+      </Button>
 
-        <Button
-          :disabled="selectedCount === 0"
-          variant="secondary"
-          size="sm"
-          @click="$emit('batch-archive')"
-        >
-          <template #icon>
-            <Icon icon="material-symbols:archive" />
-          </template>
-          アーカイブ
-        </Button>
+      <Button
+        :disabled="selectedIds.size === 0"
+        variant="secondary"
+        size="sm"
+        @click="batchArchive"
+      >
+        アーカイブ
+      </Button>
 
-        <Button
-          :disabled="selectedCount === 0"
-          variant="destructive"
-          size="sm"
-          @click="$emit('batch-delete')"
-        >
-          <template #icon>
-            <Icon icon="material-symbols:delete" />
-          </template>
-          削除
-        </Button>
+      <Button
+        :disabled="selectedIds.size === 0"
+        variant="destructive"
+        size="sm"
+        @click="batchDelete"
+      >
+        削除
+      </Button>
 
-        <Button
-          variant="ghost"
-          size="sm"
-          @click="$emit('cancel')"
-        >
-          キャンセル
-        </Button>
-      </div>
+      <Button
+        variant="ghost"
+        size="sm"
+        @click="toggleBatchMode"
+      >
+        キャンセル
+      </Button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { Icon } from '@iconify/vue'
 import { Button } from '~/components/ui/button'
 import { Checkbox } from '~/components/ui/checkbox'
+import { useHistory } from '~/composables/useHistoryManagement'
 
-export interface BatchControlsProps {
-  selectAllChecked?: boolean
-  selectedCount?: number
-  totalCount?: number
-}
-
-withDefaults(defineProps<BatchControlsProps>(), {
-  selectAllChecked: false,
-  selectedCount: 0,
-  totalCount: 0,
-})
-
-const emit = defineEmits<{
-  'select-all': [checked: boolean]
-  'batch-export': []
-  'batch-archive': []
-  'batch-delete': []
-  cancel: []
-}>()
-
-const handleSelectAll = (checked: boolean | 'indeterminate') => {
-  const booleanChecked = checked === true
-  emit('select-all', booleanChecked)
-}
+const { visibleChats, selectedIds, isAllSelected, selectAll, clearSelection, toggleBatchMode, batchExport, batchArchive, batchDelete } = useHistory()
 </script>

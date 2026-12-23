@@ -36,11 +36,14 @@ jobs:
       - name: Run linting
         run: bun run lint
 
+      - name: Check unused code and duplication
+        run: bun run quality
+
       - name: Run type checking
         run: bun run typecheck
 
       - name: Run tests
-        run: TZ=Asia/Tokyo NODE_ENV=test bun test
+        run: NODE_ENV=test bun run test
         env:
           CI: true
 

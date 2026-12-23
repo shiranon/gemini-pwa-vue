@@ -1,393 +1,180 @@
-import { describe, expect, it } from 'bun:test'
-import type { CharacterImageRecord, CharacterOutfitRecord, CharacterRecord } from '../../app/types/database'
+import { beforeEach, describe, expect, it } from 'bun:test'
+import { installFakeIndexedDb } from '../helpers/fakeIndexedDb'
 
-// モックデータの準備
-const mockCharacter: CharacterRecord = {
-  id: 'char-1',
-  name: 'テストキャラクター',
-  description: 'テスト用のキャラクター',
-  createdAt: Date.now(),
-  updatedAt: Date.now(),
+installFakeIndexedDb()
+const database = await import('../../app/lib/database')
+const { db } = database
+
+const TABLES = [db.characters, db.characterOutfits, db.characterImages, db.backgroundCategories, db.backgroundImages]
+beforeEach(() => Promise.all(TABLES.map((table) => table.clear())))
+
+const unwrap = <T>({ data, error }: { data?: T; error?: string }): T => {
+  if (data === undefined) throw new Error(error)
+  return data
 }
 
-const mockOutfit: CharacterOutfitRecord = {
-  id: 'outfit-1',
-  characterId: 'char-1',
-  name: 'テスト衣装',
-  description: 'テスト用の衣装',
-  createdAt: Date.now(),
-  updatedAt: Date.now(),
+const createOutfit = async (characterName = 'アリス', outfitName = '普段着') => {
+  const character = unwrap(await database.dbCreateCharacter(characterName, '説明'))
+  const outfit = unwrap(await database.dbCreateCharacterOutfit(character.id, outfitName))
+  return { character, outfit }
 }
-
-const mockImage: CharacterImageRecord = {
-  id: 'image-1',
-  characterId: 'char-1',
-  outfitId: 'outfit-1',
-  expression: '笑顔',
-  mimeType: 'image/jpeg',
-  base64Data: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
-  size: 1000,
-  createdAt: Date.now(),
-  updatedAt: Date.now(),
+/** 作成日時が同じだと順番が決まらないため、順に1ずつ大きくする */
+const upload = async (characterId: string, outfitId: string, expression: string, createdAt = 1) => {
+  const image = unwrap(await database.dbUploadCharacterImage(characterId, outfitId, expression, 'YQ==', 'image/png', 10))
+  await db.characterImages.update(image.id, { createdAt })
+  return image
 }
+const expressions = (images: { expression: string }[]) => images.map(({ expression }) => expression)
 
-describe('database-character-images（ロジックテスト）', () => {
-  describe('キャラクター管理のロジック', () => {
-    it('キャラクターデータが正しく構造化される', () => {
-      const character = mockCharacter
-
-      expect(character.id).toBe('char-1')
-      expect(character.name).toBe('テストキャラクター')
-      expect(character.description).toBe('テスト用のキャラクター')
-      expect(character.createdAt).toBeDefined()
-      expect(character.updatedAt).toBeDefined()
-    })
-
-    it('キャラクター名の重複チェックが正しく動作する', () => {
-      const existingCharacters = [mockCharacter]
-      const newCharacterName = 'テストキャラクター'
-      const isDuplicate = existingCharacters.some((char) => char.name === newCharacterName)
-
-      expect(isDuplicate).toBe(true)
-    })
-
-    it('キャラクター名の重複がない場合のチェック', () => {
-      const existingCharacters = [mockCharacter]
-      const newCharacterName = '新しいキャラクター'
-      const isDuplicate = existingCharacters.some((char) => char.name === newCharacterName)
-
-      expect(isDuplicate).toBe(false)
-    })
-
-    it('キャラクターの削除が正しく処理される', () => {
-      const characters = [mockCharacter]
-      const characterId = 'char-1'
-      const filteredCharacters = characters.filter((char) => char.id !== characterId)
-
-      expect(filteredCharacters).toHaveLength(0)
-    })
+describe('キャラクター管理', () => {
+  it('キャラクターを作成し、新しい順に取得する', async () => {
+    const alice = unwrap(await database.dbCreateCharacter('アリス', '説明'))
+    expect(alice).toEqual({ id: expect.any(String), name: 'アリス', description: '説明', createdAt: expect.any(Number), updatedAt: expect.any(Number) })
+    await db.characters.update(alice.id, { createdAt: 1 })
+    await database.dbCreateCharacter('ボブ')
+    expect(unwrap(await database.dbGetAllCharacters()).map(({ name, description }) => [name, description])).toEqual([
+      ['ボブ', ''],
+      ['アリス', '説明'],
+    ])
   })
 
-  describe('衣装管理のロジック', () => {
-    it('衣装データが正しく構造化される', () => {
-      const outfit = mockOutfit
-
-      expect(outfit.id).toBe('outfit-1')
-      expect(outfit.characterId).toBe('char-1')
-      expect(outfit.name).toBe('テスト衣装')
-      expect(outfit.description).toBe('テスト用の衣装')
-      expect(outfit.createdAt).toBeDefined()
-      expect(outfit.updatedAt).toBeDefined()
-    })
-
-    it('キャラクターに紐づく衣装の取得が正しく動作する', () => {
-      const outfits = [mockOutfit]
-      const characterId = 'char-1'
-      const characterOutfits = outfits.filter((outfit) => outfit.characterId === characterId)
-
-      expect(characterOutfits).toHaveLength(1)
-      expect(characterOutfits[0]?.characterId).toBe(characterId)
-    })
-
-    it('衣装名の重複チェックが正しく動作する', () => {
-      const existingOutfits = [mockOutfit]
-      const newOutfitName = 'テスト衣装'
-      const characterId = 'char-1'
-      const isDuplicate = existingOutfits.some((outfit) => outfit.name === newOutfitName && outfit.characterId === characterId)
-
-      expect(isDuplicate).toBe(true)
-    })
-
-    it('衣装の削除が正しく処理される', () => {
-      const outfits = [mockOutfit]
-      const outfitId = 'outfit-1'
-      const filteredOutfits = outfits.filter((outfit) => outfit.id !== outfitId)
-
-      expect(filteredOutfits).toHaveLength(0)
-    })
+  it('同じ名前のキャラクターは作成も改名もできない', async () => {
+    await database.dbCreateCharacter('アリス')
+    const bob = unwrap(await database.dbCreateCharacter('ボブ'))
+    const failure = { success: false, error: '同じ名前のキャラクターが既に存在します' }
+    expect(await database.dbCreateCharacter('アリス')).toEqual(failure)
+    expect(await database.dbUpdateCharacter(bob.id, { name: 'アリス' })).toEqual(failure)
+    expect(await database.dbUpdateCharacter(bob.id, { name: 'ボブ', description: '変更' })).toMatchObject({ success: true, data: { name: 'ボブ', description: '変更' } })
+    expect(await database.dbUpdateCharacter('none', { description: '' })).toEqual({ success: false, error: 'キャラクターが見つかりません' })
   })
 
-  describe('画像管理のロジック', () => {
-    it('画像データが正しく構造化される', () => {
-      const image = mockImage
+  it('キャラクターを削除すると、衣装と画像も消え、他のキャラクターは残る', async () => {
+    const { character, outfit } = await createOutfit()
+    await upload(character.id, outfit.id, '笑顔')
+    const other = await createOutfit('ボブ')
+    await upload(other.character.id, other.outfit.id, '笑顔')
+    expect(await database.dbDeleteCharacter(character.id)).toEqual({ success: true, data: true })
+    expect(await Promise.all([db.characters, db.characterOutfits, db.characterImages].map((table) => table.count()))).toEqual([1, 1, 1])
+  })
+})
 
-      expect(image.id).toBe('image-1')
-      expect(image.characterId).toBe('char-1')
-      expect(image.outfitId).toBe('outfit-1')
-      expect(image.expression).toBe('笑顔')
-      expect(image.mimeType).toBe('image/jpeg')
-      expect(image.base64Data).toBeDefined()
-      expect(image.size).toBe(1000)
-      expect(image.createdAt).toBeDefined()
-      expect(image.updatedAt).toBeDefined()
-    })
-
-    it('衣装に紐づく画像の取得が正しく動作する', () => {
-      const images = [mockImage]
-      const outfitId = 'outfit-1'
-      const outfitImages = images.filter((image) => image.outfitId === outfitId)
-
-      expect(outfitImages).toHaveLength(1)
-      expect(outfitImages[0]?.outfitId).toBe(outfitId)
-    })
-
-    it('画像の重複チェックが正しく動作する', () => {
-      const existingImages = [mockImage]
-      const characterId = 'char-1'
-      const outfitId = 'outfit-1'
-      const expression = '笑顔'
-      const isDuplicate = existingImages.some((image) => image.characterId === characterId && image.outfitId === outfitId && image.expression === expression)
-
-      expect(isDuplicate).toBe(true)
-    })
-
-    it('画像の削除が正しく処理される', () => {
-      const images = [mockImage]
-      const imageId = 'image-1'
-      const filteredImages = images.filter((image) => image.id !== imageId)
-
-      expect(filteredImages).toHaveLength(0)
-    })
-
-    it('Base64データの検証が正しく動作する', () => {
-      const base64Data = mockImage.base64Data
-      const isValidBase64 = /^[A-Z0-9+/]*={0,2}$/i.test(base64Data)
-
-      expect(isValidBase64).toBe(true)
-    })
-
-    it('画像サイズの検証が正しく動作する', () => {
-      const imageSize = mockImage.size
-      const maxSize = 5 * 1024 * 1024 // 5MB
-      const isValidSize = imageSize <= maxSize
-
-      expect(isValidSize).toBe(true)
-    })
+describe('衣装管理', () => {
+  it('衣装を作成・変更し、キャラクターごとに取得する', async () => {
+    const { character, outfit } = await createOutfit()
+    await createOutfit('ボブ')
+    expect(await database.dbUpdateCharacterOutfit(outfit.id, { name: '礼服' })).toMatchObject({ success: true, data: { id: outfit.id, name: '礼服', description: '' } })
+    expect(unwrap(await database.dbGetCharacterOutfits(character.id)).map(({ name }) => name)).toEqual(['礼服'])
+    expect(unwrap(await database.dbGetAllOutfits())).toHaveLength(2)
   })
 
-  describe('データの整合性チェック', () => {
-    it('キャラクターと衣装の関連性が正しく検証される', () => {
-      const character = mockCharacter
-      const outfit = mockOutfit
-      const isValidRelation = outfit.characterId === character.id
-
-      expect(isValidRelation).toBe(true)
-    })
-
-    it('衣装と画像の関連性が正しく検証される', () => {
-      const outfit = mockOutfit
-      const image = mockImage
-      const isValidRelation = image.outfitId === outfit.id && image.characterId === outfit.characterId
-
-      expect(isValidRelation).toBe(true)
-    })
-
-    it('存在しないキャラクターの衣装は無効', () => {
-      const outfit = mockOutfit
-      const existingCharacters = [] as CharacterRecord[]
-      const isValidOutfit = existingCharacters.some((char) => char.id === outfit.characterId)
-
-      expect(isValidOutfit).toBe(false)
-    })
-
-    it('存在しない衣装の画像は無効', () => {
-      const image = mockImage
-      const existingOutfits = [] as CharacterOutfitRecord[]
-      const isValidImage = existingOutfits.some((outfit) => outfit.id === image.outfitId)
-
-      expect(isValidImage).toBe(false)
-    })
+  it('同じキャラクターの同名衣装と、存在しないキャラクターの衣装は作れない', async () => {
+    const { character } = await createOutfit()
+    expect(await database.dbCreateCharacterOutfit(character.id, '普段着')).toEqual({ success: false, error: '同じキャラクターの同名衣装が既に存在します' })
+    expect(await database.dbCreateCharacterOutfit('none', '普段着')).toEqual({ success: false, error: '指定されたキャラクターが見つかりません' })
+    expect(await database.dbUpdateCharacterOutfit('none', {})).toEqual({ success: false, error: '衣装が見つかりません' })
+    const second = unwrap(await database.dbCreateCharacterOutfit(character.id, '礼服'))
+    expect(await database.dbUpdateCharacterOutfit(second.id, { name: '普段着' })).toEqual({ success: false, error: '同じキャラクターの同名衣装が既に存在します' })
   })
 
-  describe('エラーハンドリングのロジック', () => {
-    it('必須フィールドの検証が正しく動作する', () => {
-      const character = { name: '', description: '説明' }
-      const hasRequiredFields = !!(character.name && character.description)
+  it('衣装を削除すると、その画像も消える', async () => {
+    const { character, outfit } = await createOutfit()
+    await upload(character.id, outfit.id, '笑顔')
+    await database.dbDeleteCharacterOutfit(outfit.id)
+    expect(await Promise.all([db.characters, db.characterOutfits, db.characterImages].map((table) => table.count()))).toEqual([1, 0, 0])
+  })
+})
 
-      expect(hasRequiredFields).toBe(false)
-    })
-
-    it('空のデータの処理が正しく動作する', () => {
-      const emptyArray: CharacterRecord[] = []
-      const hasData = emptyArray.length > 0
-
-      expect(hasData).toBe(false)
-    })
-
-    it('無効なIDの処理が正しく動作する', () => {
-      const invalidId = ''
-      const isValidId = !!invalidId
-
-      expect(isValidId).toBe(false)
-    })
+describe('画像管理', () => {
+  it('画像を登録し、新しい順に取得する', async () => {
+    const { character, outfit } = await createOutfit()
+    const image = await upload(character.id, outfit.id, '笑顔', 1)
+    await upload(character.id, outfit.id, '泣き顔', 2)
+    expect(image).toMatchObject({ characterId: character.id, outfitId: outfit.id, expression: '笑顔', base64Data: 'YQ==', mimeType: 'image/png', size: 10 })
+    expect(expressions(unwrap(await database.dbGetOutfitImages(character.id, outfit.id)))).toEqual(['泣き顔', '笑顔'])
+    expect(expressions(unwrap(await database.dbGetCharacterAllImages(character.id)))).toEqual(['泣き顔', '笑顔'])
+    expect(expressions(unwrap(await database.dbGetAllCharacterImages()))).toEqual(['泣き顔', '笑顔'])
+    expect((await database.dbGetCharacterFirstImage(character.id)).data?.expression).toBe('笑顔')
+    await database.dbDeleteCharacterImage(image.id)
+    expect((await database.dbGetCharacterFirstImage(character.id)).data?.expression).toBe('泣き顔')
   })
 
-  describe('データの変換処理', () => {
-    it('キャラクターデータの変換が正しく動作する', () => {
-      const characterData = {
-        name: 'テストキャラクター',
-        description: 'テスト用のキャラクター',
-      }
-
-      const transformedData = {
-        ...characterData,
-        id: 'generated-id',
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      }
-
-      expect(transformedData.name).toBe(characterData.name)
-      expect(transformedData.description).toBe(characterData.description)
-      expect(transformedData.id).toBeDefined()
-      expect(transformedData.createdAt).toBeDefined()
-      expect(transformedData.updatedAt).toBeDefined()
-    })
-
-    it('画像データの変換が正しく動作する', () => {
-      const imageData = {
-        characterId: 'char-1',
-        outfitId: 'outfit-1',
-        expression: '笑顔',
-        mimeType: 'image/jpeg',
-        base64Data: 'base64data',
-        size: 1000,
-      }
-
-      const transformedData = {
-        ...imageData,
-        id: 'generated-id',
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      }
-
-      expect(transformedData.characterId).toBe(imageData.characterId)
-      expect(transformedData.outfitId).toBe(imageData.outfitId)
-      expect(transformedData.expression).toBe(imageData.expression)
-      expect(transformedData.mimeType).toBe(imageData.mimeType)
-      expect(transformedData.base64Data).toBe(imageData.base64Data)
-      expect(transformedData.size).toBe(imageData.size)
-      expect(transformedData.id).toBeDefined()
-      expect(transformedData.createdAt).toBeDefined()
-      expect(transformedData.updatedAt).toBeDefined()
-    })
+  it('画像がなければ、最初の画像は null になる', async () => {
+    const { character } = await createOutfit()
+    expect(await database.dbGetCharacterFirstImage(character.id)).toEqual({ success: true, data: null })
   })
 
-  describe('検索とフィルタリング', () => {
-    it('キャラクター名での検索が正しく動作する', () => {
-      const characters = [mockCharacter]
-      const searchTerm = 'テスト'
-      const filteredCharacters = characters.filter((char) => char.name.includes(searchTerm))
-
-      expect(filteredCharacters).toHaveLength(1)
-      expect(filteredCharacters[0]?.name).toContain(searchTerm)
-    })
-
-    it('衣装名での検索が正しく動作する', () => {
-      const outfits = [mockOutfit]
-      const searchTerm = 'テスト'
-      const filteredOutfits = outfits.filter((outfit) => outfit.name.includes(searchTerm))
-
-      expect(filteredOutfits).toHaveLength(1)
-      expect(filteredOutfits[0]?.name).toContain(searchTerm)
-    })
-
-    it('表情での検索が正しく動作する', () => {
-      const images = [mockImage]
-      const searchTerm = '笑顔'
-      const filteredImages = images.filter((image) => image.expression.includes(searchTerm))
-
-      expect(filteredImages).toHaveLength(1)
-      expect(filteredImages[0]?.expression).toContain(searchTerm)
-    })
+  it('登録できない画像を、理由とともに断る', async () => {
+    const { character, outfit } = await createOutfit()
+    const other = await createOutfit('ボブ')
+    await upload(character.id, outfit.id, '笑顔')
+    const tryUpload = async (characterId: string, outfitId: string) => (await database.dbUploadCharacterImage(characterId, outfitId, '笑顔', '', '', 0)).error
+    expect(await tryUpload(character.id, outfit.id)).toBe('同じキャラクター、衣装、表情の組み合わせの画像が既に存在します')
+    expect(await tryUpload('none', outfit.id)).toBe('指定されたキャラクターが見つかりません')
+    expect(await tryUpload(character.id, 'none')).toBe('指定された衣装が見つかりません')
+    expect(await tryUpload(character.id, other.outfit.id)).toBe('衣装が指定されたキャラクターに属していません')
+    expect((await database.dbGetOutfitImages(character.id, other.outfit.id)).error).toBe('衣装が指定されたキャラクターに属していません')
+    expect((await database.dbGetOutfitImages(character.id, 'none')).error).toBe('指定された衣装が見つかりません')
   })
 
-  describe('データの並び替え', () => {
-    it('キャラクターの作成日時での並び替えが正しく動作する', () => {
-      const characters = [
-        { ...mockCharacter, id: 'char-1', createdAt: 1000 },
-        { ...mockCharacter, id: 'char-2', createdAt: 2000 },
-      ]
-
-      const sortedCharacters = characters.sort((a, b) => b.createdAt - a.createdAt)
-
-      expect(sortedCharacters[0]?.id).toBe('char-2')
-      expect(sortedCharacters[1]?.id).toBe('char-1')
-    })
-
-    it('画像の更新日時での並び替えが正しく動作する', () => {
-      const images = [
-        { ...mockImage, id: 'image-1', updatedAt: 1000 },
-        { ...mockImage, id: 'image-2', updatedAt: 2000 },
-      ]
-
-      const sortedImages = images.sort((a, b) => b.updatedAt - a.updatedAt)
-
-      expect(sortedImages[0]?.id).toBe('image-2')
-      expect(sortedImages[1]?.id).toBe('image-1')
-    })
+  it('キャラクター名・衣装名・表情から画像を取得し、なければ null を返す', async () => {
+    const { character, outfit } = await createOutfit()
+    const image = await upload(character.id, outfit.id, '笑顔')
+    expect((await database.dbGetCharacterImageByNames('アリス', '普段着', '笑顔')).data?.id).toBe(image.id)
+    const missingNames: [string, string, string][] = [
+      ['ボブ', '普段着', '笑顔'],
+      ['アリス', '礼服', '笑顔'],
+      ['アリス', '普段着', '怒り'],
+    ]
+    for (const names of missingNames) expect(await database.dbGetCharacterImageByNames(...names)).toEqual({ success: true, data: null })
   })
 
-  describe('最適化された画像検索のロジック', () => {
-    it('キャラクター名からIDを取得する検索ロジックが正しく動作する', () => {
-      const characters = [mockCharacter]
-      const character = characters.find((c) => c.name === 'テストキャラクター')
+  it('画像の枚数と合計サイズを、キャラクターと衣装ごとに数える', async () => {
+    const { character, outfit } = await createOutfit()
+    const empty = unwrap(await database.dbCreateCharacterOutfit(character.id, '礼服'))
+    await upload(character.id, outfit.id, '笑顔')
+    await upload(character.id, outfit.id, '泣き顔')
+    const { outfits, ...stats } = unwrap(await database.dbGetCharacterImageStats())
+    expect(stats).toEqual({ totalImages: 2, totalSize: 20, characters: [{ id: character.id, name: 'アリス', imageCount: 2 }] })
+    expect(new Map(outfits.map(({ id, imageCount }) => [id, imageCount]))).toEqual(
+      new Map([
+        [outfit.id, 2],
+        [empty.id, 0],
+      ])
+    )
+  })
+})
 
-      expect(character).toBeDefined()
-      expect(character?.id).toBe('char-1')
-    })
+describe('背景画像管理', () => {
+  it('カテゴリーと画像を登録し、名前で取得する', async () => {
+    const category = unwrap(await database.dbCreateBackgroundCategory('森'))
+    const image = unwrap(await database.dbUploadBackgroundImage(category.id, '昼', 'YQ==', 'image/png', 10))
+    expect(image).toMatchObject({ categoryId: category.id, name: '昼', base64Data: 'YQ==', mimeType: 'image/png', size: 10 })
+    expect((await database.dbGetBackgroundImageByNames('森', '昼')).data?.id).toBe(image.id)
+    expect(await database.dbGetBackgroundImageByNames('森', '夜')).toEqual({ success: true, data: null })
+    expect(await database.dbGetBackgroundImageByNames('海', '昼')).toEqual({ success: true, data: null })
+    expect(unwrap(await database.dbGetCategoryImages(category.id))).toHaveLength(1)
+    expect(unwrap(await database.dbGetAllBackgroundImages())).toHaveLength(1)
+    await database.dbDeleteBackgroundImage(image.id)
+    expect(unwrap(await database.dbGetAllBackgroundImages())).toHaveLength(0)
+  })
 
-    it('衣装名からIDを取得する検索ロジックが正しく動作する', () => {
-      const outfits = [mockOutfit]
-      const outfit = outfits.find((o) => o.name === 'テスト衣装' && o.characterId === 'char-1')
+  it('重複する名前と、存在しないカテゴリーを断る', async () => {
+    const category = unwrap(await database.dbCreateBackgroundCategory('森'))
+    const other = unwrap(await database.dbCreateBackgroundCategory('海'))
+    await database.dbUploadBackgroundImage(category.id, '昼', '', '', 0)
+    expect((await database.dbCreateBackgroundCategory('森')).error).toBe('同じ名前のカテゴリーが既に存在します')
+    expect((await database.dbUpdateBackgroundCategory(other.id, { name: '森' })).error).toBe('同じ名前のカテゴリーが既に存在します')
+    expect((await database.dbUpdateBackgroundCategory('none', {})).error).toBe('カテゴリーが見つかりません')
+    expect((await database.dbUploadBackgroundImage(category.id, '昼', '', '', 0)).error).toBe('同じカテゴリーの同名画像が既に存在します')
+    expect((await database.dbUploadBackgroundImage('none', '昼', '', '', 0)).error).toBe('指定されたカテゴリーが見つかりません')
+  })
 
-      expect(outfit).toBeDefined()
-      expect(outfit?.id).toBe('outfit-1')
-    })
-
-    it('表情から画像を取得する検索ロジックが正しく動作する', () => {
-      const images = [mockImage]
-      const image = images.find((img) => img.expression === '笑顔' && img.characterId === 'char-1' && img.outfitId === 'outfit-1')
-
-      expect(image).toBeDefined()
-      expect(image?.id).toBe('image-1')
-    })
-
-    it('存在しないキャラクター名の場合はnullを返す', () => {
-      const characters = [mockCharacter]
-      const character = characters.find((c) => c.name === '存在しないキャラクター')
-
-      expect(character).toBeUndefined()
-    })
-
-    it('存在しない衣装名の場合はnullを返す', () => {
-      const outfits = [mockOutfit]
-      const outfit = outfits.find((o) => o.name === '存在しない衣装' && o.characterId === 'char-1')
-
-      expect(outfit).toBeUndefined()
-    })
-
-    it('存在しない表情の場合はnullを返す', () => {
-      const images = [mockImage]
-      const image = images.find((img) => img.expression === '存在しない表情' && img.characterId === 'char-1' && img.outfitId === 'outfit-1')
-
-      expect(image).toBeUndefined()
-    })
-
-    it('複合インデックス検索のロジックが正しく動作する', () => {
-      // キャラクター名 → ID
-      const characters = [mockCharacter]
-      const character = characters.find((c) => c.name === 'テストキャラクター')
-      expect(character?.id).toBe('char-1')
-
-      // 衣装名 + キャラクターID → 衣装ID
-      const outfits = [mockOutfit]
-      const outfit = outfits.find((o) => o.characterId === character?.id && o.name === 'テスト衣装')
-      expect(outfit?.id).toBe('outfit-1')
-
-      // 画像ID + 衣装ID + 表情 → 画像
-      const images = [mockImage]
-      const image = images.find((img) => img.characterId === character?.id && img.outfitId === outfit?.id && img.expression === '笑顔')
-      expect(image?.id).toBe('image-1')
-    })
+  it('カテゴリーを変更・削除でき、削除すると画像も消える', async () => {
+    const category = unwrap(await database.dbCreateBackgroundCategory('森'))
+    await database.dbUploadBackgroundImage(category.id, '昼', '', '', 0)
+    expect(await database.dbUpdateBackgroundCategory(category.id, { name: '深い森' })).toMatchObject({ success: true, data: { name: '深い森' } })
+    await database.dbDeleteBackgroundCategory(category.id)
+    expect(unwrap(await database.dbGetAllBackgroundCategories())).toHaveLength(0)
+    expect(await db.backgroundImages.count()).toBe(0)
   })
 })

@@ -20,11 +20,11 @@
         <QuickSettingButton
           v-for="action in quickActions"
           :key="action.id"
-          :icon="action.icon"
+          :icon="ICONS[action.id]"
           :label="action.label"
           :enabled="action.enabled"
           :description="action.description"
-          @toggle="handleToggle(action.id)"
+          @toggle="toggleAction(action.id)"
         />
       </div>
       <DialogHeader>
@@ -33,25 +33,26 @@
       </DialogHeader>
       <div class="grid grid-cols-3 gap-2 py-2 sm:gap-3 sm:p-4">
         <QuickActionButton
-          v-for="action in executableActions"
-          :key="action.id"
-          :icon="action.icon"
-          :label="action.label"
-          :description="action.description"
-          :disabled="action.disabled || (action.id === 'summarize' && !props.canSummarize)"
-          :loading="action.id === 'summarize' && props.isSummarizing"
-          @click="handleActionClick(action.id, onSummarize)"
+          :icon="FileText"
+          label="要約作成"
+          description="会話を要約"
+          :disabled="isOllama || !canSummarize || isSummarizing"
+          @click="summarize"
+        />
+        <QuickActionButton
+          :icon="Settings"
+          label="関数設定"
+          description="関数のオンオフ"
+          @click="isFunctionModalOpen = true"
         />
       </div>
 
-      <!-- モーダル -->
-      <FunctionToggleModal ref="functionToggleModalRef" />
-      <ProfileSwitchModal ref="profileSwitchModalRef" />
+      <FunctionToggleModal v-model:open="isFunctionModalOpen" />
 
       <DialogFooter>
         <Button
           variant="outline"
-          @click="closeModal"
+          @click="isOpen = false"
         >
           閉じる
         </Button>
@@ -61,38 +62,47 @@
 </template>
 
 <script setup lang="ts">
+import { ref } from 'vue'
 import { Icon } from '@iconify/vue'
+import { Bot, Brain, BrainCircuit, FileText, FunctionSquare, Languages, MessagesSquare, RefreshCw, Search, Settings, SpellCheck, User, UserCircle } from 'lucide-vue-next'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '~/components/ui/dialog'
 import { Button } from '~/components/ui/button'
 import QuickSettingButton from './QuickSettingButton.vue'
 import QuickActionButton from './QuickActionButton.vue'
 import FunctionToggleModal from './FunctionToggleModal.vue'
-import ProfileSwitchModal from './ProfileSwitchModal.vue'
 import { useQuickActions } from '~/composables/useQuickActions'
 
-interface Props {
-  disabled?: boolean
-  buttonLabel?: string
-  canSummarize?: boolean
-  isSummarizing?: boolean
+const ICONS = {
+  'thinking-mode': Brain,
+  'thinking-process': BrainCircuit,
+  translation: Languages,
+  'google-search': Search,
+  autoRetry: RefreshCw,
+  proofreading: SpellCheck,
+  functionCalling: FunctionSquare,
+  summary: FileText,
+  dummyUserPrompt: User,
+  dummyModelPrompt: Bot,
+  avatarEnabled: UserCircle,
+  hideSystemPromptInChat: MessagesSquare,
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  disabled: false,
-  buttonLabel: 'アクション',
-  canSummarize: false,
-  isSummarizing: false,
-})
+defineProps<{
+  disabled?: boolean
+  canSummarize?: boolean
+  isSummarizing?: boolean
+}>()
 
 const emit = defineEmits<{
   summarize: []
 }>()
 
-// useQuickActionsからモーダル制御機能を含む全ての機能を取得
-const { quickActions, executableActions, isOpen, functionToggleModalRef, profileSwitchModalRef, closeModal, handleActionClick, handleToggle } = useQuickActions()
+const isOpen = ref(false)
+const isFunctionModalOpen = ref(false)
+const { quickActions, isOllama, toggleAction } = useQuickActions()
 
-// 要約アクション用のコールバック関数
-const onSummarize = () => {
+const summarize = () => {
   emit('summarize')
+  isOpen.value = false
 }
 </script>

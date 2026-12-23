@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { isInteger, isIntegerInRange, isNonEmptyArray, isNonEmptyString, isPositiveInteger } from '~/function-calling/validation'
+import { isInteger, isIntegerInRange, isNonEmptyArray, isPositiveInteger } from '~/function-calling/validation'
 
 describe('validation utilities', () => {
   describe('isInteger', () => {
@@ -141,57 +141,6 @@ describe('validation utilities', () => {
     })
   })
 
-  describe('isNonEmptyString', () => {
-    it('空でない文字列を判定できる', () => {
-      expect(isNonEmptyString('hello')).toBe(true)
-      expect(isNonEmptyString('world')).toBe(true)
-      expect(isNonEmptyString('a')).toBe(true)
-      expect(isNonEmptyString('1')).toBe(true)
-      expect(isNonEmptyString('true')).toBe(true)
-      expect(isNonEmptyString('false')).toBe(true)
-      expect(isNonEmptyString('null')).toBe(true)
-      expect(isNonEmptyString('undefined')).toBe(true)
-    })
-
-    it('空文字列を空と判定する', () => {
-      expect(isNonEmptyString('')).toBe(false)
-    })
-
-    it('空白のみの文字列を空と判定する', () => {
-      expect(isNonEmptyString(' ')).toBe(false)
-      expect(isNonEmptyString('  ')).toBe(false)
-      expect(isNonEmptyString('\t')).toBe(false)
-      expect(isNonEmptyString('\n')).toBe(false)
-      expect(isNonEmptyString('\r')).toBe(false)
-      expect(isNonEmptyString(' \t\n\r ')).toBe(false)
-    })
-
-    it('空白を含む文字列を空でないと判定する', () => {
-      expect(isNonEmptyString(' hello ')).toBe(true)
-      expect(isNonEmptyString('hello world')).toBe(true)
-      expect(isNonEmptyString('\thello\n')).toBe(true)
-    })
-
-    it('文字列以外の型を空と判定する', () => {
-      expect(isNonEmptyString(42)).toBe(false)
-      expect(isNonEmptyString(true)).toBe(false)
-      expect(isNonEmptyString(false)).toBe(false)
-      expect(isNonEmptyString(null)).toBe(false)
-      expect(isNonEmptyString(undefined)).toBe(false)
-      expect(isNonEmptyString([])).toBe(false)
-      expect(isNonEmptyString(['hello'])).toBe(false)
-      expect(isNonEmptyString({})).toBe(false)
-      expect(isNonEmptyString({ hello: 'world' })).toBe(false)
-      expect(isNonEmptyString(() => {})).toBe(false)
-    })
-
-    it('特殊な Unicode 文字を含む文字列を正しく判定する', () => {
-      expect(isNonEmptyString('こんにちは')).toBe(true)
-      expect(isNonEmptyString('🎉')).toBe(true)
-      expect(isNonEmptyString('𝒽𝑒𝓁𝓁𝑜')).toBe(true)
-    })
-  })
-
   describe('isNonEmptyArray', () => {
     it('空でない配列を判定できる', () => {
       expect(isNonEmptyArray([1])).toBe(true)
@@ -277,15 +226,6 @@ describe('validation utilities', () => {
         // TypeScript はここで value を number として認識する
         expect(value * 2).toBe(10)
         expect(value.toPrecision(1)).toBe('5')
-      }
-    })
-
-    it('isNonEmptyString は TypeScript の型を正しく絞り込む', () => {
-      const value: unknown = 'hello'
-      if (isNonEmptyString(value)) {
-        // TypeScript はここで value を string として認識する
-        expect(value.toUpperCase()).toBe('HELLO')
-        expect(value.charAt(0)).toBe('h')
       }
     })
   })

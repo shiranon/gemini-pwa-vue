@@ -2,14 +2,14 @@
  * 設定関連の型定義
  */
 
-import { defaultEnabledFunctionToolNames } from '~/function-calling/defaults'
+import { DEFAULT_ENABLED_FUNCTION_TOOLS } from '~/constants/constants'
 
 // ============================================================================
 // 基本設定型
 // ============================================================================
 
 /** Gemini APIパラメータ設定 */
-export interface GeminiParameters {
+interface GeminiParameters {
   maxTokens: number | null
   temperature: number | null
   topK: number | null
@@ -20,7 +20,7 @@ export interface GeminiParameters {
 }
 
 /** Gemini拡張機能設定 */
-export interface GeminiAdvancedSettings {
+interface GeminiAdvancedSettings {
   streamingOutput: boolean
   enableThinking: boolean
   includeThoughts: boolean
@@ -31,7 +31,7 @@ export interface GeminiAdvancedSettings {
 }
 
 /** 思考プロセス翻訳設定 */
-export interface ThoughtTranslationSettings {
+interface ThoughtTranslationSettings {
   enableThoughtTranslation: boolean
   thoughtTranslationProvider: 'gemini' | 'deepl'
   thoughtTranslationModel: string
@@ -48,14 +48,14 @@ export interface RetrySettings {
 }
 
 /** 校正機能設定 */
-export interface ProofreadingSettings {
+interface ProofreadingSettings {
   enableProofreading: boolean
   proofreadingModelName: string
   proofreadingSystemInstruction: string
 }
 
 /** 要約機能設定 */
-export interface SummarySettings {
+interface SummarySettings {
   enableSummary: boolean
   summaryModelName: string
   summarySystemInstruction: string
@@ -68,7 +68,7 @@ export interface SummarySettings {
 export type ThemePresetId = 'default' | 'midnight' | 'forest' | 'rose' | 'noir'
 
 /** テーマとスタイル設定 */
-export interface ThemeSettings {
+interface ThemeSettings {
   themePreset: ThemePresetId
   fontFamily: string
   fontMode: 'preset' | 'system' | 'upload'
@@ -101,7 +101,7 @@ export interface ThemeSettings {
 }
 
 /** 背景画像設定 */
-export interface BackgroundImageSettings {
+interface BackgroundImageSettings {
   backgroundImageBlob: Blob | null
   /** 永続化用の画像データURL（base64）。Blobは保存しない */
   backgroundImageDataUrl: string | null
@@ -112,7 +112,7 @@ export interface BackgroundImageSettings {
 }
 
 /** 操作・ナビゲーション設定 */
-export interface NavigationSettings {
+interface NavigationSettings {
   enterToSend: boolean
   enableSwipeNavigation: boolean
   hideSystemPromptInChat: boolean
@@ -128,7 +128,7 @@ export interface AvatarConfig {
 }
 
 /** 画像最適化設定 */
-export interface ImageOptimizationSettings {
+interface ImageOptimizationSettings {
   /** 画像最適化を有効にするか */
   enableImageOptimization: boolean
   /** 最大解像度（幅） */
@@ -165,12 +165,12 @@ export interface ChatAvatarSettings {
 export type ApiProvider = 'gemini' | 'openai' | 'claude' | 'ollama'
 
 /** GPT-5 モデルの reasoning 設定 */
-export interface OpenAiReasoningSettings {
+interface OpenAiReasoningSettings {
   effort?: 'minimal' | 'low' | 'medium' | 'high'
 }
 
 /** GPT-5 モデルの text verbosity 設定 */
-export interface OpenAiTextSettings {
+interface OpenAiTextSettings {
   verbosity?: 'low' | 'medium' | 'high'
 }
 
@@ -281,16 +281,12 @@ export interface AppSettings
   cacheSystemPrompt: boolean
   cacheTools: boolean
   enablePromptCaching: boolean
-  // プロファイル管理
-  styleProfiles?: SettingsProfile[]
-  currentProfileId?: string
 }
 
 /** 設定のデフォルト値 */
 export const DEFAULT_SETTINGS: AppSettings = {
   // APIプロバイダー設定
   apiProvider: 'gemini',
-  // 開発時は環境変数から取得する
   apiKey: '',
   openaiApiKey: '',
   claudeApiKey: '',
@@ -320,8 +316,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   thoughtTranslationModel: 'gemini-2.0-flash-lite',
   deeplApiKey: '',
   geminiEnableFunctionCalling: true,
-  enabledFunctionTools: [...defaultEnabledFunctionToolNames],
-  functionCallingMode: 'auto' as const,
+  enabledFunctionTools: [...DEFAULT_ENABLED_FUNCTION_TOOLS],
+  functionCallingMode: 'auto',
   geminiEnableGrounding: false,
 
   enableAutoRetry: false,
@@ -345,7 +341,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   // テーマとスタイル
   themePreset: 'default',
   fontFamily: 'system-ui, -apple-system, "Segoe UI", sans-serif',
-  fontMode: 'preset' as const,
+  fontMode: 'preset',
   systemFontName: '',
   selectedPreset: 'system',
   uploadedFont: null,
@@ -402,44 +398,4 @@ export const DEFAULT_SETTINGS: AppSettings = {
   avatarSize: 32, // デフォルト32px
   defaultUserAvatar: {},
   defaultAssistantAvatar: {},
-
-  // プロファイル管理
-  styleProfiles: [],
-  currentProfileId: 'default',
-} as const
-
-/** 設定値のバリデーション関数の型 */
-export type SettingsValidator<T> = (value: T) => boolean
-
-/** 設定値のバリデーションルール */
-export interface SettingsValidation {
-  streamingSpeed: SettingsValidator<number>
-  maxTokens: SettingsValidator<number | null>
-  temperature: SettingsValidator<number | null>
-  topK: SettingsValidator<number | null>
-  topP: SettingsValidator<number | null>
-  presencePenalty: SettingsValidator<number | null>
-  frequencyPenalty: SettingsValidator<number | null>
-  thinkingBudget: SettingsValidator<number | null>
-  maxRetries: SettingsValidator<number>
-  fixedRetryDelaySeconds: SettingsValidator<number>
-  maxBackoffDelaySeconds: SettingsValidator<number>
-  overlayOpacity: SettingsValidator<number>
-  messageOpacity: SettingsValidator<number>
 }
-
-/** 設定項目のメタデータ */
-export interface SettingMeta {
-  label: string
-  description?: string
-  type: 'text' | 'number' | 'boolean' | 'select' | 'textarea' | 'file' | 'color' | 'range'
-  options?: Array<{ value: string; label: string }>
-  min?: number
-  max?: number
-  step?: number
-  placeholder?: string
-  validate?: (value: string | number | boolean) => boolean
-  group: SettingGroup
-}
-
-export type SettingGroup = 'basic' | 'parameters' | 'advanced' | 'tools' | 'proofreading' | 'image' | 'optimization' | 'other'

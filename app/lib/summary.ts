@@ -1,4 +1,5 @@
-import { useGeminiApi } from '~/composables/useGeminiApi'
+import { createUserContent } from '@google/genai'
+import { generateText } from '~/lib/gemini'
 import { logger } from '~/lib/logger'
 
 export interface SummaryOptions {
@@ -7,65 +8,20 @@ export interface SummaryOptions {
   systemInstruction?: string
 }
 
-/**
- * 与えられたチャット履歴をGeminiで要約する
- */
-export async function summarizeChatHistory(messages: Array<{ role: string; content: string }>, options: SummaryOptions): Promise<string> {
-  const { apiKey, model, systemInstruction } = options
+const DEFAULT_INSTRUCTION =
+  'あなたは優秀な要約者です。与えられた会話履歴を簡潔で分かりやすい要約にまとめてください。重要なポイントや決定事項、次のアクションなどを明確に示してください。要約のみを出力し、余計な説明は不要です。'
 
-  if (!messages || messages.length === 0) {
-    return ''
-  }
+/** チャット履歴をGeminiで要約する。要約できなかった場合は空文字を返す */
+export async function summarizeChatHistory(messages: Array<{ role: string; content: string }> | null | undefined, { apiKey, model, systemInstruction = '' }: SummaryOptions): Promise<string> {
+  if (!messages?.length) return ''
 
-  logger.info('要約処理を実行', { messageCount: messages.length, options })
+  logger.info('要約処理を実行', { component: 'summary', messageCount: messages.length, model })
 
-  const api = useGeminiApi()
-  const client = api.createGeminiClient(apiKey)
-
-  const sys = systemInstruction?.trim()
-  const instruction =
-    sys && sys.length > 0
-      ? sys
-      : 'あなたは優秀な要約者です。与えられた会話履歴を簡潔で分かりやすい要約にまとめてください。重要なポイントや決定事項、次のアクションなどを明確に示してください。要約のみを出力し、余計な説明は不要です。'
-
-  // チャット履歴をテキスト形式に変換
-  const chatHistory = messages.map((msg) => `${msg.role === 'user' ? 'ユーザー' : 'アシスタント'}: ${msg.content}`).join('\n\n')
-
-  const resp = await client.models.generateContent({
+  const chatHistory = messages.map(({ role, content }) => `${role === 'user' ? 'ユーザー' : 'アシスタント'}: ${content}`).join('\n\n')
+  return await generateText({
+    apiKey,
     model,
-    contents: [
-      {
-        role: 'user',
-        parts: [
-          {
-            text: `以下の会話履歴を要約してください:\n\n${chatHistory}`,
-          },
-        ],
-      },
-    ],
-    config: {
-      ...(instruction && { systemInstruction: { role: 'user', parts: [{ text: instruction }] } }),
-      thinkingConfig: { includeThoughts: false },
-    },
+    prompt: `以下の会話履歴を要約してください:\n\n${chatHistory}`,
+    config: { systemInstruction: createUserContent(systemInstruction.trim() || DEFAULT_INSTRUCTION), thinkingConfig: { includeThoughts: false } },
   })
-
-  const candidate = resp.candidates?.[0] as { content?: { parts?: Array<{ text?: string }> }; finishReason?: string } | undefined
-  const parts = candidate?.content?.parts
-
-  // トークン制限やその他の問題で要約が失敗した場合は空文字を返す
-  if (!parts || parts.length === 0 || candidate?.finishReason === 'MAX_TOKENS') {
-    logger.warn('要約が不完全または失敗:', {
-      finishReason: candidate?.finishReason,
-      hasParts: !!parts?.length,
-    })
-    return ''
-  }
-
-  const output =
-    parts
-      ?.map((p) => p.text || '')
-      .join('')
-      ?.trim() || ''
-
-  return output
 }

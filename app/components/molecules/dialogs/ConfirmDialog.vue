@@ -1,11 +1,8 @@
 <template>
-  <Dialog
-    v-model:open="isOpen"
-    :modal="true"
-  >
+  <Dialog v-model:open="isOpen">
     <DialogContent>
       <DialogHeader>
-        <DialogTitle>{{ title || '確認' }}</DialogTitle>
+        <DialogTitle>{{ title }}</DialogTitle>
         <DialogDescription>
           {{ description || message || 'この操作を実行しますか？' }}
         </DialogDescription>
@@ -25,13 +22,13 @@
           variant="outline"
           @click="handleCancel"
         >
-          {{ cancelText || 'キャンセル' }}
+          {{ cancelText }}
         </Button>
         <Button
           :variant="isDangerous ? 'destructive' : 'default'"
           @click="handleConfirm"
         >
-          {{ confirmText || 'OK' }}
+          {{ confirmText }}
         </Button>
       </DialogFooter>
     </DialogContent>
@@ -39,7 +36,6 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '~/components/ui/dialog'
 import { Button } from '~/components/ui/button'
 
@@ -50,39 +46,11 @@ interface ConfirmDialogProps {
   confirmText?: string
   cancelText?: string
   isDangerous?: boolean
-  modelValue?: boolean
 }
 
-interface ConfirmDialogEmits {
-  confirm: []
-  cancel: []
-  'update:modelValue': [value: boolean]
-}
-
-const props = withDefaults(defineProps<ConfirmDialogProps>(), {
-  title: '',
-  description: '',
-  message: '',
-  confirmText: 'OK',
-  cancelText: 'キャンセル',
-  isDangerous: false,
-  modelValue: false,
-})
-
-const emit = defineEmits<ConfirmDialogEmits>()
-
-const isOpen = ref(false)
-
-watch(
-  () => props.modelValue,
-  (newValue) => {
-    isOpen.value = newValue
-  }
-)
-
-watch(isOpen, (newValue) => {
-  emit('update:modelValue', newValue)
-})
+const isOpen = defineModel<boolean>({ default: false })
+const { title = '確認', description = '', message = '', confirmText = 'OK', cancelText = 'キャンセル', isDangerous = false } = defineProps<ConfirmDialogProps>()
+const emit = defineEmits<{ confirm: []; cancel: [] }>()
 
 const handleConfirm = () => {
   emit('confirm')

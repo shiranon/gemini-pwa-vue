@@ -1,146 +1,67 @@
+import { z } from 'zod'
+import { storedObject } from '~/lib/db/storedJson'
+import { messageSchema } from '~/lib/importedChat'
 import type { ChatSession, Message, PersistentMemory } from '~/types/chat'
 
-interface SingleChatData {
-  title: string
-  messages: Message[]
-  createdAt: number
-  updatedAt: number
-  isArchived?: boolean
-  systemPrompt?: string
-  persistentMemory?: PersistentMemory
-  exportedAt?: number
+export type HistorySortOrder = 'updatedAt' | 'createdAt' | 'title'
+
+interface HistoryFilter {
+  searchQuery: string
+  /** null ならアーカイブ済みかどうかを問わない */
+  showArchived: boolean | null
+  sortOrder: HistorySortOrder
 }
 
-interface BatchChatData {
-  exportedAt: number
-  totalChats: number
-  chats: SingleChatData[]
+const includesText = (chat: ChatSession, query: string) => [chat.title, ...chat.messages.map(({ content }) => content)].some((text) => text.toLowerCase().includes(query))
+
+const compareChats = (a: ChatSession, b: ChatSession, sortOrder: HistorySortOrder) => (sortOrder === 'title' ? a.title.localeCompare(b.title, 'ja') : b[sortOrder] - a[sortOrder])
+
+export const filterChats = (chats: ChatSession[], { searchQuery, showArchived, sortOrder }: HistoryFilter): ChatSession[] => {
+  const query = searchQuery.trim() ? searchQuery.toLowerCase() : ''
+  return chats
+    .filter((chat) => showArchived === null || (chat.isArchived ?? false) === showArchived)
+    .filter((chat) => !query || includesText(chat, query))
+    .sort((a, b) => compareChats(a, b, sortOrder))
 }
 
-export function buildChatExportData(chat: ChatSession) {
-  return {
-    title: chat.title,
-    messages: chat.messages,
-    createdAt: chat.createdAt,
-    updatedAt: chat.updatedAt,
-    isArchived: chat.isArchived ?? false,
-  }
-}
+export const buildChatExportData = (chat: ChatSession) => ({
+  title: chat.title,
+  messages: chat.messages,
+  createdAt: chat.createdAt,
+  updatedAt: chat.updatedAt,
+  isArchived: chat.isArchived ?? false,
+  systemPrompt: chat.systemPrompt,
+  persistentMemory: chat.persistentMemory,
+})
 
-export function buildChatsExportData(chats: ChatSession[]) {
-  return {
-    exportedAt: Date.now(),
-    totalChats: chats.length,
-    chats: chats.map(buildChatExportData),
-  }
-}
+export const buildChatsExportData = (chats: ChatSession[]) => ({
+  exportedAt: Date.now(),
+  totalChats: chats.length,
+  chats: chats.map(buildChatExportData),
+})
 
-/**
- * 単一チャットデータの型ガード
- */
-function isSingleChatData(data: unknown): data is SingleChatData {
-  if (!data || typeof data !== 'object') return false
+const exportedChatSchema = z.object({
+  title: z.string(),
+  messages: z.array(messageSchema),
+  createdAt: z.number(),
+  updatedAt: z.number(),
+  isArchived: z.boolean().catch(false),
+  systemPrompt: z.string().catch(''),
+  persistentMemory: storedObject<PersistentMemory>().catch(() => ({ characters: [], flags: [], gameDate: '', scenes: [], relationships: [] })),
+})
 
-  const obj = data as Record<string, unknown>
-  return typeof obj.title === 'string' && Array.isArray(obj.messages) && typeof obj.createdAt === 'number' && typeof obj.updatedAt === 'number'
-}
+const exportFileSchema = z.union([exportedChatSchema.transform((chat) => [chat]), z.object({ chats: z.array(exportedChatSchema) }).transform(({ chats }) => chats)])
 
-/**
- * バッチチャットデータの型ガード
- */
-function isBatchChatData(data: unknown): data is BatchChatData {
-  if (!data || typeof data !== 'object') return false
+/** 元のチャットが残っていても上書きしないよう、メッセージと添付ファイルのIDを付け直す */
+const renewMessageIds = (message: Message): Message => ({
+  ...message,
+  id: crypto.randomUUID(),
+  ...(message.role === 'user' && message.attachments && { attachments: message.attachments.map((file) => ({ ...file, id: crypto.randomUUID() })) }),
+})
 
-  const obj = data as Record<string, unknown>
-  if (!obj.chats || !Array.isArray(obj.chats)) return false
-
-  return obj.chats.every((chat) => isSingleChatData(chat))
-}
-
-/**
- * インポートデータのバリデーション
- */
-export function validateImportData(data: unknown): { isValid: boolean; error?: string; type?: 'single' | 'batch' } {
-  if (isSingleChatData(data)) {
-    return { isValid: true, type: 'single' }
-  }
-
-  if (isBatchChatData(data)) {
-    return { isValid: true, type: 'batch' }
-  }
-
-  return { isValid: false, error: '認識できないファイル形式です' }
-}
-
-/**
- * メッセージIDを新しく生成し直す
- */
-function regenerateMessageIds(messages: Message[]): Message[] {
-  return messages.map((message) => ({
-    ...message,
-    id: crypto.randomUUID(),
-  }))
-}
-
-/**
- * 単一チャットデータをChatSessionに変換
- */
-function convertSingleChatToSession(data: SingleChatData): ChatSession {
-  return {
-    id: crypto.randomUUID(),
-    title: data.title,
-    systemPrompt: data.systemPrompt || '',
-    messages: regenerateMessageIds(data.messages),
-    persistentMemory: data.persistentMemory || { characters: [], flags: [], gameDate: '', scenes: [], relationships: [] },
-    createdAt: data.createdAt,
-    updatedAt: data.updatedAt,
-    isArchived: data.isArchived ?? false,
-  }
-}
-
-/**
- * インポートデータをChatSessionに変換
- */
-export function parseImportData(data: unknown): ChatSession[] {
-  if (isSingleChatData(data)) {
-    return [convertSingleChatToSession(data)]
-  }
-
-  if (isBatchChatData(data)) {
-    return data.chats.map((chatData) => convertSingleChatToSession(chatData))
-  }
-
-  throw new Error('認識できないファイル形式です')
-}
-
-/**
- * インポート時の重複チェック用
- */
-export interface ImportOptions {
-  skipDuplicates?: boolean
-  duplicateCheckFields?: ('title' | 'messages' | 'createdAt')[]
-}
-
-/**
- * 重複チェック機能付きインポートデータ変換
- */
-export function parseImportDataWithDuplicateCheck(data: unknown, existingChats: ChatSession[] = [], options: ImportOptions = {}): ChatSession[] {
-  const newChats = parseImportData(data)
-
-  if (!options.skipDuplicates) {
-    return newChats
-  }
-
-  const checkFields = options.duplicateCheckFields || ['title', 'createdAt']
-
-  return newChats.filter((newChat) => {
-    return !existingChats.some((existing) => {
-      return checkFields.every((field) => {
-        if (field === 'messages') {
-          return existing.messages.length === newChat.messages.length && existing.messages.every((msg, i) => msg.content === newChat.messages[i]?.content && msg.role === newChat.messages[i]?.role)
-        }
-        return existing[field] === newChat[field]
-      })
-    })
-  })
+/** 履歴ページからエクスポートしたファイルの内容を、新しいチャットに変換する */
+export const parseImportData = (data: unknown): ChatSession[] => {
+  const file = exportFileSchema.safeParse(data)
+  if (!file.success) throw new Error('認識できないファイル形式です')
+  return file.data.map((chat) => ({ ...chat, id: crypto.randomUUID(), messages: chat.messages.map(renewMessageIds) }))
 }

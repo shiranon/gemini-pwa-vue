@@ -1,0 +1,14 @@
+[
+  "dependencies: package.json: workbox-build",
+  "dependencies: package.json: workbox-core",
+  "dependencies: package.json: workbox-strategies",
+  "devDependencies: package.json: @iconify-json/radix-icons",
+  "devDependencies: package.json: @types/jszip",
+  "devDependencies: package.json: @typescript/native-preview",
+  "devDependencies: package.json: jscpd",
+  "devDependencies: package.json: vite-plugin-pwa",
+  "unlisted: app/components/organisms/page-chat/ChatInterface.vue: vue-router",
+  "unlisted: app/composables/useNavigation.ts: vue-router",
+  "unlisted: eslint.config.mjs: @nuxt/eslint-config",
+  "unlisted: server/api/translate/deepl.post.ts: h3"
+]

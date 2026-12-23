@@ -1,0 +1,18 @@
+{
+  "path": [
+    "app",
+    "server"
+  ],
+  "format": [
+    "typescript",
+    "vue",
+    "markup"
+  ],
+  "ignore": [
+    "**/components/ui/**"
+  ],
+  "minTokens": 40,
+  "minLines": 5,
+  "similarity": 0.8,
+  "baseline": "quality/jscpd-baseline.json"
+}

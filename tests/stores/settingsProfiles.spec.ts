@@ -27,7 +27,6 @@ describe('useSettingsProfilesStore', () => {
     it('初期状態が正しく設定される', () => {
       expect(store.profiles).toEqual([])
       expect(store.activeProfileId).toBeNull()
-      expect(store.isLoading).toBe(false)
       expect(store.activeProfile).toBeNull()
       expect(store.sortedProfiles).toEqual([])
     })

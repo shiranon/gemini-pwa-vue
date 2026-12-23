@@ -8,7 +8,7 @@
           v-if="isDirty"
           variant="default"
           :disabled="saving"
-          @click="$emit('save')"
+          @click="save"
         >
           <Icon
             v-if="saving"
@@ -24,7 +24,7 @@
 
         <Button
           variant="secondary"
-          @click="$emit('reset')"
+          @click="resetToDefaults"
         >
           <Icon
             icon="material-symbols:refresh"
@@ -33,22 +33,22 @@
         </Button>
 
         <ProfileSelect
-          :profiles="profiles"
-          :selected-profile-id="selectedProfileId"
-          @update:selected-profile-id="(value) => emit('update:selectedProfileId', value)"
+          :profiles="profilesStore.sortedProfiles"
+          :selected-profile-id="profilesStore.activeProfileId"
+          @update:selected-profile-id="(profileId) => profileId && selectProfile(profileId)"
         >
           <SelectValue
             class="justify-center"
-            :placeholder="'プロファイルを選択'"
+            placeholder="プロファイルを選択"
           >
             <div class="flex items-center gap-2">
               <div
-                v-if="selectedProfile?.settings.profileImage"
+                v-if="activeProfile?.settings.profileImage"
                 class="h-6 w-6 flex-shrink-0 overflow-hidden rounded-full"
               >
                 <img
-                  :src="selectedProfile.settings.profileImage"
-                  :alt="selectedProfile.name"
+                  :src="activeProfile.settings.profileImage"
+                  :alt="activeProfile.name"
                   class="h-full w-full object-cover"
                 />
               </div>
@@ -56,7 +56,7 @@
                 v-else
                 class="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-pink-400 to-purple-500"
               ></div>
-              <span class="truncate">{{ truncatedName ?? 'プロファイルを選択' }}</span>
+              <span class="truncate">{{ truncateText(activeProfile?.name ?? '', 8) }}</span>
             </div>
           </SelectValue>
         </ProfileSelect>
@@ -71,35 +71,11 @@ import { Icon } from '@iconify/vue'
 import { Button } from '~/components/ui/button'
 import ProfileSelect from './ProfileSelect.vue'
 import { SelectValue } from '~/components/ui/select'
-import type { SettingsProfile } from '~/types/settings'
+import { useSettingsDraft } from '~/composables/useSettingsDraft'
 import { truncateText } from '~/lib/format'
+import { useSettingsProfilesStore } from '~/stores/settingsProfiles'
 
-export interface SettingsHeaderProps {
-  /** 変更があるかどうか */
-  isDirty: boolean
-  /** 保存中かどうか */
-  saving?: boolean
-  /** プロファイル一覧 */
-  profiles: SettingsProfile[]
-  /** 選択中のプロファイルID */
-  selectedProfileId: string | null
-}
-
-const props = withDefaults(defineProps<SettingsHeaderProps>(), {
-  saving: false,
-})
-
-const truncatedName = computed(() => {
-  return truncateText(selectedProfile.value?.name ?? '', 8)
-})
-
-const emit = defineEmits<{
-  save: []
-  reset: []
-  'update:selectedProfileId': [value: string | null]
-}>()
-
-const selectedProfile = computed(() => {
-  return props.profiles.find((profile) => profile.id === props.selectedProfileId) ?? null
-})
+const { isDirty, saving, save, resetToDefaults, selectProfile } = useSettingsDraft()
+const profilesStore = useSettingsProfilesStore()
+const activeProfile = computed(() => profilesStore.activeProfile)
 </script>

@@ -24,10 +24,10 @@
           </Label>
           <Input
             id="profile-name"
-            v-model="formData.name"
+            v-model="name"
             placeholder="例: 雑談、TRPGゲームマスター"
             class="bg-background"
-            :class="!formData.name.trim() && 'border-destructive/50'"
+            :class="{ 'border-destructive/50': !name.trim() }"
           />
         </div>
 
@@ -40,7 +40,7 @@
           </Label>
           <Textarea
             id="profile-description"
-            v-model="formData.description"
+            v-model="description"
             placeholder="このプロファイルの用途や特徴を記載してください"
             rows="3"
             class="bg-background resize-none"
@@ -75,7 +75,7 @@
       <DialogFooter class="gap-2">
         <Button
           variant="outline"
-          @click="handleCancel"
+          @click="isOpen = false"
         >
           <Icon
             icon="material-symbols:close"
@@ -84,8 +84,8 @@
           キャンセル
         </Button>
         <Button
-          :disabled="!formData.name.trim()"
-          @click="handleSave"
+          :disabled="!name.trim()"
+          @click="save"
         >
           <Icon
             :icon="isEditMode ? 'material-symbols:save' : 'material-symbols:add'"
@@ -110,79 +110,40 @@ import { Checkbox } from '~/components/ui/checkbox'
 import type { SettingsProfile } from '~/types/settings'
 
 const props = defineProps<{
-  modelValue: boolean
-  profile?: SettingsProfile | null
-  mode: 'create' | 'edit'
+  /** 編集するプロファイル */
+  profile: SettingsProfile | null
 }>()
 
 const emit = defineEmits<{
-  'update:modelValue': [value: boolean]
   save: [data: { name: string; description: string; copyCurrentSettings: boolean }]
 }>()
 
+/** 開くときの用途。null なら閉じている */
+const mode = defineModel<'create' | 'edit' | null>({ required: true })
+
 const isOpen = computed({
-  get: () => props.modelValue,
-  set: (value) => emit('update:modelValue', value),
+  get: () => mode.value !== null,
+  set: (value) => {
+    if (!value) mode.value = null
+  },
 })
 
-const isEditMode = computed(() => props.mode === 'edit')
-
-const formData = ref({
-  name: '',
-  description: '',
-})
-
+const isEditMode = ref(false)
+const name = ref('')
+const description = ref('')
 const copyCurrentSettings = ref(false)
 
-watch(
-  () => props.profile,
-  (profile) => {
-    if (profile && isEditMode.value) {
-      formData.value = {
-        name: profile.name,
-        description: profile.description || '',
-      }
-    } else {
-      formData.value = {
-        name: '',
-        description: '',
-      }
-    }
-  },
-  { immediate: true }
-)
+watch(mode, (openedMode) => {
+  // 閉じるアニメーションの間は、直前の内容を表示したままにする
+  if (!openedMode) return
+  isEditMode.value = openedMode === 'edit'
+  name.value = isEditMode.value ? (props.profile?.name ?? '') : ''
+  description.value = isEditMode.value ? (props.profile?.description ?? '') : ''
+  copyCurrentSettings.value = false
+})
 
-const handleSave = () => {
-  if (formData.value.name.trim()) {
-    emit('save', {
-      name: formData.value.name.trim(),
-      description: formData.value.description.trim(),
-      copyCurrentSettings: !isEditMode.value && copyCurrentSettings.value,
-    })
-    isOpen.value = false
-    formData.value = {
-      name: '',
-      description: '',
-    }
-    copyCurrentSettings.value = false
-  }
-}
-
-const handleCancel = () => {
+const save = () => {
+  emit('save', { name: name.value.trim(), description: description.value.trim(), copyCurrentSettings: copyCurrentSettings.value })
   isOpen.value = false
-
-  if (props.profile && isEditMode.value) {
-    formData.value = {
-      name: props.profile.name,
-      description: props.profile.description || '',
-    }
-    copyCurrentSettings.value = false
-  } else {
-    formData.value = {
-      name: '',
-      description: '',
-    }
-    copyCurrentSettings.value = false
-  }
 }
 </script>

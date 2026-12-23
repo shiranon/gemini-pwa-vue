@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, mock } from 'bun:test'
-import { buildChatExportData, buildChatsExportData, parseImportData, parseImportDataWithDuplicateCheck, validateImportData } from '../../app/lib/history'
+import { buildChatExportData, buildChatsExportData, filterChats, parseImportData } from '../../app/lib/history'
 import type { ChatSession, Message, PersistentMemory } from '../../app/types/chat'
 
 // モックデータの準備
@@ -62,6 +62,8 @@ describe('history.ts', () => {
         createdAt: mockChatSession.createdAt,
         updatedAt: mockChatSession.updatedAt,
         isArchived: false,
+        systemPrompt: mockChatSession.systemPrompt,
+        persistentMemory: mockChatSession.persistentMemory,
       })
     })
 
@@ -111,7 +113,7 @@ describe('history.ts', () => {
     })
   })
 
-  describe('validateImportData', () => {
+  describe('parseImportData のファイル形式の確認', () => {
     it('有効な単一チャットデータを認識する', () => {
       const validSingleData = {
         title: 'Test Chat',
@@ -120,12 +122,7 @@ describe('history.ts', () => {
         updatedAt: Date.now(),
       }
 
-      const result = validateImportData(validSingleData)
-
-      expect(result).toEqual({
-        isValid: true,
-        type: 'single',
-      })
+      expect(parseImportData(validSingleData)).toHaveLength(1)
     })
 
     it('有効なバッチチャットデータを認識する', () => {
@@ -142,53 +139,27 @@ describe('history.ts', () => {
         ],
       }
 
-      const result = validateImportData(validBatchData)
-
-      expect(result).toEqual({
-        isValid: true,
-        type: 'batch',
-      })
+      expect(parseImportData(validBatchData)).toHaveLength(1)
     })
 
     it('無効なデータを拒否する', () => {
       const invalidData = { invalid: 'data' }
 
-      const result = validateImportData(invalidData)
-
-      expect(result).toEqual({
-        isValid: false,
-        error: '認識できないファイル形式です',
-      })
+      expect(() => parseImportData(invalidData)).toThrow('認識できないファイル形式です')
     })
 
     it('nullやundefinedを拒否する', () => {
-      expect(validateImportData(null)).toEqual({
-        isValid: false,
-        error: '認識できないファイル形式です',
-      })
+      expect(() => parseImportData(null)).toThrow('認識できないファイル形式です')
 
-      expect(validateImportData(undefined)).toEqual({
-        isValid: false,
-        error: '認識できないファイル形式です',
-      })
+      expect(() => parseImportData(undefined)).toThrow('認識できないファイル形式です')
     })
 
     it('文字列を拒否する', () => {
-      const result = validateImportData('invalid string')
-
-      expect(result).toEqual({
-        isValid: false,
-        error: '認識できないファイル形式です',
-      })
+      expect(() => parseImportData('invalid string')).toThrow('認識できないファイル形式です')
     })
 
     it('配列を拒否する', () => {
-      const result = validateImportData([1, 2, 3])
-
-      expect(result).toEqual({
-        isValid: false,
-        error: '認識できないファイル形式です',
-      })
+      expect(() => parseImportData([1, 2, 3])).toThrow('認識できないファイル形式です')
     })
 
     it('必須フィールドが欠けている単一チャットデータを拒否する', () => {
@@ -197,12 +168,7 @@ describe('history.ts', () => {
         // messages, createdAt, updatedAtが欠けている
       }
 
-      const result = validateImportData(incompleteData)
-
-      expect(result).toEqual({
-        isValid: false,
-        error: '認識できないファイル形式です',
-      })
+      expect(() => parseImportData(incompleteData)).toThrow('認識できないファイル形式です')
     })
 
     it('chatsフィールドが配列でないバッチデータを拒否する', () => {
@@ -212,12 +178,7 @@ describe('history.ts', () => {
         chats: 'not an array',
       }
 
-      const result = validateImportData(invalidBatchData)
-
-      expect(result).toEqual({
-        isValid: false,
-        error: '認識できないファイル形式です',
-      })
+      expect(() => parseImportData(invalidBatchData)).toThrow('認識できないファイル形式です')
     })
 
     it('chats配列に無効なデータが含まれるバッチデータを拒否する', () => {
@@ -238,12 +199,7 @@ describe('history.ts', () => {
         ],
       }
 
-      const result = validateImportData(invalidBatchData)
-
-      expect(result).toEqual({
-        isValid: false,
-        error: '認識できないファイル形式です',
-      })
+      expect(() => parseImportData(invalidBatchData)).toThrow('認識できないファイル形式です')
     })
   })
 
@@ -377,172 +333,79 @@ describe('history.ts', () => {
     })
   })
 
-  describe('parseImportDataWithDuplicateCheck', () => {
-    const existingChats: ChatSession[] = [
-      {
-        id: 'existing-1',
-        title: 'Existing Chat',
-        systemPrompt: '',
-        messages: [mockMessage],
-        persistentMemory: mockPersistentMemory,
-        createdAt: 1000,
-        updatedAt: 1000,
-        isArchived: false,
-      },
+  describe('旧バージョンのファイルや壊れたファイル', () => {
+    const file = (messages: unknown[]) => ({ title: 'チャット', messages, createdAt: 1, updatedAt: 2, exportedAt: 3 })
+
+    it('エクスポートしたファイルを読み込むと、IDを除いて同じ内容になる', () => {
+      const messages: Message[] = [
+        { id: 'a', role: 'user', content: '質問', createdAt: 1, attachments: [{ id: 'f', name: 'a.txt', type: 'text/plain', size: 1, data: 'YQ==', createdAt: 1 }] },
+        {
+          id: 'b',
+          role: 'assistant',
+          content: '返事',
+          createdAt: 2,
+          thoughts: '思考',
+          functionCalls: [{ name: 'rollDice', args: { expression: '1d6' } }],
+          functionResults: [{ name: 'rollDice', args: {}, result: { total: 3 } }],
+          isSummary: true,
+          isProofread: false,
+        },
+      ]
+      const [chat] = parseImportData(JSON.parse(JSON.stringify(buildChatExportData({ ...mockChatSession, messages }))))
+      expect(chat).toMatchObject({
+        title: mockChatSession.title,
+        systemPrompt: mockChatSession.systemPrompt,
+        persistentMemory: mockChatSession.persistentMemory,
+        messages: [{ ...messages[0], id: 'mocked-uuid', attachments: [{ name: 'a.txt', data: 'YQ==' }] } as Message, { ...messages[1], id: 'mocked-uuid' } as Message],
+      })
+    })
+
+    it('元のチャットの添付ファイルを上書きしないよう、添付ファイルのIDも付け直す', () => {
+      const [chat] = parseImportData(file([{ id: 'a', role: 'user', content: '', createdAt: 1, attachments: [{ id: 'f', name: '', type: '', size: 0, data: '', createdAt: 1 }] }]))
+      expect(chat?.messages[0]).toMatchObject({ attachments: [{ id: 'mocked-uuid' }] })
+    })
+
+    it('足りない項目を補い、チャットに関係のない項目は取り除く', () => {
+      const [chat] = parseImportData(file([{ role: 'assistant', content: null, functionCalls: 'こわれている', attachments: null }]))
+      expect(chat?.messages).toEqual([{ id: 'mocked-uuid', role: 'assistant', content: '', createdAt: expect.any(Number) }])
+      expect(chat).not.toHaveProperty('exportedAt')
+    })
+
+    it('送信者がわからないメッセージを含むファイルは拒否する', () => {
+      expect(() => parseImportData(file([null]))).toThrow('認識できないファイル形式です')
+      expect(() => parseImportData(file([{ content: '誰?' }]))).toThrow('認識できないファイル形式です')
+    })
+  })
+
+  describe('filterChats', () => {
+    const chat = (title: string, overrides: Partial<ChatSession>): ChatSession => ({ ...mockChatSession, id: title, title, messages: [], ...overrides })
+    const chats = [
+      chat('いぬ', { createdAt: 1, updatedAt: 3 }),
+      chat('あり', { createdAt: 2, updatedAt: 1, messages: [{ ...mockMessage, content: 'Dragonの巣' }] }),
+      chat('うし', { createdAt: 3, updatedAt: 2, isArchived: true }),
     ]
+    const titles = (filter: Partial<Parameters<typeof filterChats>[1]>) => filterChats(chats, { searchQuery: '', showArchived: null, sortOrder: 'updatedAt', ...filter }).map(({ title }) => title)
 
-    it('skipDuplicatesがfalseの場合は重複チェックをスキップする', () => {
-      const newData = {
-        title: 'Existing Chat', // 既存と同じタイトル
-        messages: [mockMessage],
-        createdAt: 1000, // 既存と同じ作成日時
-        updatedAt: 1000,
-      }
-
-      const result = parseImportDataWithDuplicateCheck(newData, existingChats, {
-        skipDuplicates: false,
-      })
-
-      expect(result).toHaveLength(1)
-      expect(result[0]!.title).toBe('Existing Chat')
+    it('更新日時・作成日時は新しい順、タイトルは五十音順に並べる', () => {
+      expect(titles({ sortOrder: 'updatedAt' })).toEqual(['いぬ', 'うし', 'あり'])
+      expect(titles({ sortOrder: 'createdAt' })).toEqual(['うし', 'あり', 'いぬ'])
+      expect(titles({ sortOrder: 'title' })).toEqual(['あり', 'いぬ', 'うし'])
     })
 
-    it('デフォルトの重複チェックフィールド（title, createdAt）で重複を検出する', () => {
-      const duplicateData = {
-        title: 'Existing Chat',
-        messages: [mockMessage],
-        createdAt: 1000,
-        updatedAt: 1000,
-      }
-
-      const result = parseImportDataWithDuplicateCheck(duplicateData, existingChats, {
-        skipDuplicates: true,
-      })
-
-      expect(result).toHaveLength(0)
+    it('アーカイブ済みかどうかで絞り込む', () => {
+      expect(titles({ showArchived: true })).toEqual(['うし'])
+      expect(titles({ showArchived: false })).toEqual(['いぬ', 'あり'])
     })
 
-    it('重複しないデータは通過させる', () => {
-      const uniqueData = {
-        title: 'New Chat',
-        messages: [mockMessage],
-        createdAt: 2000,
-        updatedAt: 2000,
-      }
-
-      const result = parseImportDataWithDuplicateCheck(uniqueData, existingChats, {
-        skipDuplicates: true,
-      })
-
-      expect(result).toHaveLength(1)
-      expect(result[0]!.title).toBe('New Chat')
+    it('タイトルと本文を、大文字と小文字を区別せずに検索する', () => {
+      expect(titles({ searchQuery: 'dragon' })).toEqual(['あり'])
+      expect(titles({ searchQuery: 'うし' })).toEqual(['うし'])
+      expect(titles({ searchQuery: '  ' })).toHaveLength(3)
     })
 
-    it('カスタム重複チェックフィールドで重複を検出する', () => {
-      const duplicateData = {
-        title: 'Different Title',
-        messages: [mockMessage],
-        createdAt: 1000, // 既存と同じ作成日時
-        updatedAt: 1000,
-      }
-
-      const result = parseImportDataWithDuplicateCheck(duplicateData, existingChats, {
-        skipDuplicates: true,
-        duplicateCheckFields: ['createdAt'],
-      })
-
-      expect(result).toHaveLength(0)
-    })
-
-    it('messagesフィールドでの重複チェックが正しく動作する', () => {
-      const duplicateData = {
-        title: 'Different Title',
-        messages: [mockMessage], // 既存と同じメッセージ
-        createdAt: 2000,
-        updatedAt: 2000,
-      }
-
-      const result = parseImportDataWithDuplicateCheck(duplicateData, existingChats, {
-        skipDuplicates: true,
-        duplicateCheckFields: ['messages'],
-      })
-
-      expect(result).toHaveLength(0)
-    })
-
-    it('複数のフィールドで重複チェックが正しく動作する', () => {
-      const duplicateData = {
-        title: 'Existing Chat',
-        messages: [mockMessage],
-        createdAt: 1000,
-        updatedAt: 1000,
-      }
-
-      const result = parseImportDataWithDuplicateCheck(duplicateData, existingChats, {
-        skipDuplicates: true,
-        duplicateCheckFields: ['title', 'createdAt', 'messages'],
-      })
-
-      expect(result).toHaveLength(0)
-    })
-
-    it('一部のフィールドが異なる場合は重複とみなさない', () => {
-      const differentData = {
-        title: 'Existing Chat',
-        messages: [{ ...mockMessage, content: 'Different content' }], // 内容が異なる
-        createdAt: 1000,
-        updatedAt: 1000,
-      }
-
-      const result = parseImportDataWithDuplicateCheck(differentData, existingChats, {
-        skipDuplicates: true,
-        duplicateCheckFields: ['title', 'createdAt', 'messages'],
-      })
-
-      expect(result).toHaveLength(1)
-    })
-
-    it('既存チャットが空の場合は重複チェックをスキップする', () => {
-      const newData = {
-        title: 'New Chat',
-        messages: [mockMessage],
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-      }
-
-      const result = parseImportDataWithDuplicateCheck(newData, [], {
-        skipDuplicates: true,
-      })
-
-      expect(result).toHaveLength(1)
-    })
-
-    it('バッチデータでの重複チェックが正しく動作する', () => {
-      const batchData = {
-        exportedAt: Date.now(),
-        totalChats: 2,
-        chats: [
-          {
-            title: 'Existing Chat', // 重複
-            messages: [mockMessage],
-            createdAt: 1000,
-            updatedAt: 1000,
-          },
-          {
-            title: 'New Chat', // 重複しない
-            messages: [mockMessage],
-            createdAt: 2000,
-            updatedAt: 2000,
-          },
-        ],
-      }
-
-      const result = parseImportDataWithDuplicateCheck(batchData, existingChats, {
-        skipDuplicates: true,
-      })
-
-      expect(result).toHaveLength(1)
-      expect(result[0]!.title).toBe('New Chat')
+    it('渡された配列の順番は変えない', () => {
+      titles({ sortOrder: 'title' })
+      expect(chats.map(({ title }) => title)).toEqual(['いぬ', 'あり', 'うし'])
     })
   })
 

@@ -1,5 +1,6 @@
 <template>
   <button
+    type="button"
     class="group bg-background hover:border-primary relative flex flex-col items-center justify-center rounded-lg border p-2 transition-all hover:shadow-md sm:p-4"
     :class="{
       'border-primary bg-primary/10': enabled,
@@ -8,7 +9,7 @@
     :title="`${description} (${enabled ? 'クリックで無効化' : 'クリックで有効化'})`"
     :aria-pressed="enabled"
     :aria-label="`${label}: ${enabled ? '有効' : '無効'}`"
-    @click="handleClick"
+    @click="emit('toggle')"
   >
     <div class="relative mb-2">
       <component
@@ -51,8 +52,4 @@ defineProps<Props>()
 const emit = defineEmits<{
   toggle: []
 }>()
-
-const handleClick = () => {
-  emit('toggle')
-}
 </script>

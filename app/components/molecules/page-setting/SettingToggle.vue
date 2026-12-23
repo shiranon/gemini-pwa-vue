@@ -5,18 +5,18 @@
         :for="toggleId"
         class="text-foreground text-sm font-medium"
       >
-        {{ props.label }}
+        {{ label }}
         <span
-          v-if="props.required"
+          v-if="required"
           class="text-destructive ml-1"
           >*</span
         >
       </Label>
       <p
-        v-if="props.description"
+        v-if="description"
         class="text-muted-foreground text-xs"
       >
-        {{ props.description }}
+        {{ description }}
       </p>
       <div
         v-if="$slots.help"
@@ -28,37 +28,24 @@
 
     <Switch
       :id="toggleId"
-      :model-value="props.modelValue"
-      :disabled="props.disabled"
-      @update:model-value="handleSwitchChange"
+      v-model="isEnabled"
+      :disabled="disabled"
     />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { useId } from 'vue'
 import { Switch } from '~/components/ui/switch'
 import { Label } from '~/components/ui/label'
 
-const handleSwitchChange = (checked: boolean) => {
-  emit('update:modelValue', checked)
-}
-
-const props = defineProps<SettingToggleProps>()
-
-export interface SettingToggleProps {
-  modelValue: boolean
+defineProps<{
   label: string
   description?: string
   required?: boolean
   disabled?: boolean
-}
-
-const emit = defineEmits<{
-  'update:modelValue': [value: boolean]
 }>()
 
-const toggleId = computed(() => {
-  return `toggle-${Math.random().toString(36).substring(2, 11)}`
-})
+const isEnabled = defineModel<boolean>({ required: true })
+const toggleId = useId()
 </script>

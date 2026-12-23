@@ -1,0 +1,9 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`useFunctionCalling 画面に出す説明を登録内容に持つ 1`] = `{"id":"manageBackground","displayName":"背景画像設定","description":"シーンの状況に応じて背景画像を設定します。","category":"story","tags":["background","image"],"defaultEnabled":false,"argsHint":"scene, categoryName, imageName - シーンの説明と選択する背景画像を指定","contextHint":"DBから取得した背景画像リストの中から、シーンに適した背景を選択します。"}`;
+
+exports[`useFunctionCalling 画面に出す説明を登録内容に持つ 2`] = `{"id":"rollDice","displayName":"ダイスロール","description":"指定したダイス式で乱数を生成し結果を返します。","category":"game","tags":["dice","random"],"defaultEnabled":true,"argsHint":"expression（例: 1d6, 2d10+5）"}`;
+
+exports[`useFunctionCalling 背景画像の一覧を宣言に反映し、有効・無効は変えない 1`] = `{"name":"manageBackground","description":"シーンの説明に基づいて、利用可能な背景画像から最も適切な背景を選択します。\\n\\n利用可能な背景画像一覧（categoryName/imageName形式）:\\n現在利用可能な背景画像はありません\\n\\n上記のリストから、シーンに最も適した背景のcategoryNameとimageNameを選択してください。","parameters":{"type":"OBJECT","properties":{"scene":{"type":"STRING","description":"シーンの説明（例: 朝の駅、夕暮れの森、雨の街など）"},"categoryName":{"type":"STRING","description":"選択する背景画像のカテゴリー名"},"imageName":{"type":"STRING","description":"選択する背景画像の名前"}},"required":["scene","categoryName","imageName"]}}`;
+
+exports[`useFunctionCalling 背景画像の一覧を宣言に反映し、有効・無効は変えない 2`] = `{"name":"manageBackground","description":"シーンの説明に基づいて、利用可能な背景画像から最も適切な背景を選択します。\\n\\n利用可能な背景画像一覧（categoryName/imageName形式）:\\n\\"街/夕暮れ\\", \\"不明/森\\"\\n\\n上記のリストから、シーンに最も適した背景のcategoryNameとimageNameを選択してください。","parameters":{"type":"OBJECT","properties":{"scene":{"type":"STRING","description":"シーンの説明（例: 朝の駅、夕暮れの森、雨の街など）"},"categoryName":{"type":"STRING","description":"選択する背景画像のカテゴリー名"},"imageName":{"type":"STRING","description":"選択する背景画像の名前"}},"required":["scene","categoryName","imageName"]}}`;

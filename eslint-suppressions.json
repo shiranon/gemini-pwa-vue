@@ -1,0 +1,62 @@
+{
+  "tests/components/BackgroundCategoryCard.spec.ts": {
+    "local/test-imports-source": {
+      "count": 1
+    }
+  },
+  "tests/components/BackgroundImageListModal.spec.ts": {
+    "local/test-imports-source": {
+      "count": 1
+    }
+  },
+  "tests/components/CharacterCard.spec.ts": {
+    "local/test-imports-source": {
+      "count": 1
+    }
+  },
+  "tests/components/ExpressionUploadModal.spec.ts": {
+    "local/test-imports-source": {
+      "count": 1
+    }
+  },
+  "tests/components/OutfitListModal.spec.ts": {
+    "local/test-imports-source": {
+      "count": 1
+    }
+  },
+  "tests/components/QuickActionButton.spec.ts": {
+    "local/test-imports-source": {
+      "count": 3
+    }
+  },
+  "tests/components/QuickActionsModal.spec.ts": {
+    "local/test-imports-source": {
+      "count": 1
+    }
+  },
+  "tests/components/QuickSettingButton.spec.ts": {
+    "local/test-imports-source": {
+      "count": 1
+    }
+  },
+  "tests/composables/useBackgroundImages.spec.ts": {
+    "local/test-imports-source": {
+      "count": 1
+    }
+  },
+  "tests/image-functionality.spec.ts": {
+    "local/test-imports-source": {
+      "count": 1
+    }
+  },
+  "tests/lib/security-validation.spec.ts": {
+    "local/test-imports-source": {
+      "count": 1
+    }
+  },
+  "tests/simple-image-test.spec.ts": {
+    "local/test-imports-source": {
+      "count": 1
+    }
+  }
+}

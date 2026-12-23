@@ -11,7 +11,7 @@
           variant="outline"
           size="default"
           class="rounded-sm"
-          @click="$emit('new-chat')"
+          @click="createNewChat()"
         >
           <Icon
             icon="material-symbols:add"
@@ -19,50 +19,36 @@
           />
         </Button>
       </div>
-      <DesktopNavigation
-        :current-page="currentPage"
-        @navigate="$emit('navigate', $event)"
-      />
+      <DesktopNavigation />
 
       <Button
         variant="ghost"
         size="sm"
         class="md:hidden"
-        @click="$emit('toggle-mobile-menu')"
+        @click="isMobileMenuOpen = !isMobileMenuOpen"
       >
         <Icon
-          :icon="showMobileMenu ? 'material-symbols:close' : 'material-symbols:menu'"
+          :icon="isMobileMenuOpen ? 'material-symbols:close' : 'material-symbols:menu'"
           class="h-6 w-6"
         />
       </Button>
     </div>
 
-    <MobileNavigation
-      :current-page="currentPage"
-      :is-visible="showMobileMenu"
-      @navigate="$emit('navigate-mobile', $event)"
-    />
+    <MobileNavigation v-model="isMobileMenuOpen" />
   </header>
 </template>
 
 <script setup lang="ts">
+import { ref } from 'vue'
 import { Icon } from '@iconify/vue'
 import Button from '~/components/ui/button/Button.vue'
 import AppLogo from '~/components/molecules/AppLogo.vue'
 import DesktopNavigation from '~/components/molecules/DesktopNavigation.vue'
 import MobileNavigation from '~/components/molecules/MobileNavigation.vue'
+import { useOpenChat } from '~/composables/useOpenChat'
+import { useNavigation } from '~/composables/useNavigation'
 
-interface Props {
-  currentPage: string
-  pageTitle: string
-  showMobileMenu: boolean
-}
-
-defineProps<Props>()
-defineEmits<{
-  navigate: [page: string]
-  'navigate-mobile': [page: string]
-  'toggle-mobile-menu': []
-  'new-chat': []
-}>()
+const { currentPage, pageTitle } = useNavigation()
+const isMobileMenuOpen = ref(false)
+const { createNewChat } = useOpenChat()
 </script>

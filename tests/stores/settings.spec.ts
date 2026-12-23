@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test'
 import { createPinia, setActivePinia } from 'pinia'
-import { settingsFormSchema, validateWithZod } from '~/lib/validation'
+import { settingsFormSchema } from '~/lib/validation'
 import type { AppSettings } from '~/types/settings'
 import { DEFAULT_SETTINGS } from '~/types/settings'
 
@@ -10,6 +10,11 @@ import { DEFAULT_SETTINGS } from '~/types/settings'
 // ストアを動的にインポート
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let useSettingsStore: any
+
+const validateWithZod = (schema: typeof settingsFormSchema, data: unknown) => {
+  const result = schema.safeParse(data)
+  return result.success ? { success: true as const, data: result.data } : { success: false as const, errors: result.error.issues.map((issue) => issue.message) }
+}
 
 describe('useSettingsStore - messageAppearanceSettings', () => {
   beforeEach(async () => {

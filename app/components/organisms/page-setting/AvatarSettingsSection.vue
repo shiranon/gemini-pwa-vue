@@ -7,195 +7,50 @@
   >
     <div class="space-y-6">
       <SettingToggle
-        :model-value="localSettings.avatarEnabled"
+        v-model="settings.avatarEnabled"
         label="アイコン表示"
         description="メッセージにアイコンを表示する"
-        @update:model-value="(value: boolean) => updateLocalSetting('avatarEnabled', value)"
       />
 
-      <SettingItem
-        label="アイコンサイズ"
-        standalone
-      >
-        <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <Slider
-            :model-value="[avatarSize]"
-            :min="10"
-            :max="150"
-            :step="1"
-            class="flex-1"
-            @update:model-value="(value?: number[]) => updateAvatarSize(value?.[0] ?? avatarSize)"
-          />
-          <Input
-            :model-value="avatarSize"
-            type="number"
-            class="w-24"
-            :min="10"
-            :max="150"
-            @update:model-value="(value: string | number | null) => updateAvatarSize(typeof value === 'number' ? value : Number(value))"
-          />
-          <span class="text-muted-foreground text-sm">px</span>
-        </div>
-      </SettingItem>
+      <SettingBlock label="アイコンサイズ">
+        <SliderNumberField
+          v-model="settings.avatarSize"
+          :min="10"
+          :max="150"
+          unit="px"
+        />
+      </SettingBlock>
 
       <div class="flex justify-around">
-        <SettingItem
-          label="ユーザーアイコン"
-          standalone
-        >
-          <div class="space-y-2">
-            <div
-              v-if="userAvatarPreview"
-              class="flex items-center gap-4"
-            >
-              <img
-                :src="userAvatarPreview"
-                alt="User avatar"
-                class="h-16 w-16 rounded-full object-cover"
-              />
-              <Button
-                variant="outline"
-                size="sm"
-                @click="clearUserAvatar"
-              >
-                <Icon
-                  icon="material-symbols:close"
-                  class="mr-1 h-4 w-4"
-                />
-                削除
-              </Button>
-            </div>
-            <Input
-              v-else
-              type="file"
-              accept="image/*"
-              @change="onUserAvatarUpload"
-            />
-            <p class="text-muted-foreground text-xs">対応形式: PNG, JPG, GIF, WebP</p>
-          </div>
-        </SettingItem>
-
-        <SettingItem
-          label="アシスタントアイコン"
-          standalone
-        >
-          <div class="space-y-2">
-            <div
-              v-if="assistantAvatarPreview"
-              class="flex items-center gap-4"
-            >
-              <img
-                :src="assistantAvatarPreview"
-                alt="Assistant avatar"
-                class="h-16 w-16 rounded-full object-cover"
-              />
-              <Button
-                variant="outline"
-                size="sm"
-                @click="clearAssistantAvatar"
-              >
-                <Icon
-                  icon="material-symbols:close"
-                  class="mr-1 h-4 w-4"
-                />
-                削除
-              </Button>
-            </div>
-            <Input
-              v-else
-              type="file"
-              accept="image/*"
-              @change="onAssistantAvatarUpload"
-            />
-            <p class="text-muted-foreground text-xs">対応形式: PNG, JPG, GIF, WebP</p>
-          </div>
-        </SettingItem>
+        <SettingBlock label="ユーザーアイコン">
+          <AvatarImageInput
+            v-model="settings.defaultUserAvatar"
+            alt="User avatar"
+          />
+        </SettingBlock>
+        <SettingBlock label="アシスタントアイコン">
+          <AvatarImageInput
+            v-model="settings.defaultAssistantAvatar"
+            alt="Assistant avatar"
+          />
+        </SettingBlock>
       </div>
-      <SettingItem
-        label="プレビュー"
-        standalone
-      >
-        <AvatarPreview :avatar-settings="avatarPreviewSettings" />
-      </SettingItem>
+
+      <SettingBlock label="プレビュー">
+        <AvatarPreview :avatar-settings="settings" />
+      </SettingBlock>
     </div>
   </SettingSection>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-import { Icon } from '@iconify/vue'
-import SettingSection from '~/components/molecules/page-setting/SettingSection.vue'
-import SettingItem from '~/components/molecules/page-setting/SettingItem.vue'
-import SettingToggle from '~/components/molecules/page-setting/SettingToggle.vue'
 import AvatarPreview from '~/components/molecules/page-chat/AvatarPreview.vue'
-import { Button } from '~/components/ui/button'
-import { Input } from '~/components/ui/input'
-import { Slider } from '~/components/ui/slider'
-import type { AppSettings } from '~/types/settings'
-import { clamp } from '~/lib/calc'
-import { useAvatarImageUpload } from '~/composables/useImageUpload'
+import AvatarImageInput from '~/components/molecules/page-setting/AvatarImageInput.vue'
+import SettingBlock from '~/components/molecules/page-setting/SettingBlock.vue'
+import SettingSection from '~/components/molecules/page-setting/SettingSection.vue'
+import SettingToggle from '~/components/molecules/page-setting/SettingToggle.vue'
+import SliderNumberField from '~/components/molecules/page-setting/SliderNumberField.vue'
+import { useSettingsDraft } from '~/composables/useSettingsDraft'
 
-interface Props {
-  localSettings: AppSettings
-  updateLocalSetting: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => void
-}
-
-const props = defineProps<Props>()
-
-// 画像アップロード用のコンポーザブル
-const userAvatarUploader = useAvatarImageUpload()
-const assistantAvatarUploader = useAvatarImageUpload()
-
-const avatarSize = computed(() => props.localSettings.avatarSize)
-
-// プレビュー用のdata URL
-const userAvatarPreview = computed(() => props.localSettings.defaultUserAvatar.imageUrl)
-const assistantAvatarPreview = computed(() => props.localSettings.defaultAssistantAvatar.imageUrl)
-
-// プレビュー用の設定
-const avatarPreviewSettings = computed(() => ({
-  avatarEnabled: props.localSettings.avatarEnabled,
-  avatarSize: props.localSettings.avatarSize,
-  defaultUserAvatar: props.localSettings.defaultUserAvatar,
-  defaultAssistantAvatar: props.localSettings.defaultAssistantAvatar,
-}))
-
-const updateAvatarSize = (value: number) => {
-  const clamped = clamp(Number(value) || props.localSettings.avatarSize, 10, 150)
-  props.updateLocalSetting('avatarSize', clamped)
-}
-
-// ファイルアップロード処理
-const onUserAvatarUpload = async (event: Event) => {
-  const dataUrl = await userAvatarUploader.handleFileInput(event)
-  if (dataUrl) {
-    const avatar = { ...props.localSettings.defaultUserAvatar, imageUrl: dataUrl }
-    props.updateLocalSetting('defaultUserAvatar', avatar)
-  } else if (userAvatarUploader.error.value) {
-    alert(userAvatarUploader.error.value)
-  }
-}
-
-const onAssistantAvatarUpload = async (event: Event) => {
-  const dataUrl = await assistantAvatarUploader.handleFileInput(event)
-  if (dataUrl) {
-    const avatar = { ...props.localSettings.defaultAssistantAvatar, imageUrl: dataUrl }
-    props.updateLocalSetting('defaultAssistantAvatar', avatar)
-  } else if (assistantAvatarUploader.error.value) {
-    alert(assistantAvatarUploader.error.value)
-  }
-}
-
-// 画像削除処理
-const clearUserAvatar = () => {
-  const avatar = { ...props.localSettings.defaultUserAvatar }
-  delete avatar.imageUrl
-  props.updateLocalSetting('defaultUserAvatar', avatar)
-}
-
-const clearAssistantAvatar = () => {
-  const avatar = { ...props.localSettings.defaultAssistantAvatar }
-  delete avatar.imageUrl
-  props.updateLocalSetting('defaultAssistantAvatar', avatar)
-}
+const { settings } = useSettingsDraft()
 </script>

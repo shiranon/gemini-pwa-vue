@@ -1,321 +1,230 @@
-import { computed, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
-import { useDatabase } from '~/composables/useDatabase'
+import { computed, inject, provide, ref, shallowRef, watch, type InjectionKey, type Ref } from 'vue'
+import { useDialogs } from '~/composables/useDialogs'
+import { useOpenChat } from '~/composables/useOpenChat'
+import { deleteChats, getChatStats, listChats, saveChats, updateChats } from '~/lib/db/chats'
+import { getErrorMessage } from '~/lib/errorMessage'
 import { downloadJson } from '~/lib/file'
-import { buildChatExportData, buildChatsExportData, parseImportData } from '~/lib/history'
-import { useChatStore } from '~/stores/chat'
-import type { ChatSession, GetChatsOptions } from '~/types/chat'
+import { buildChatExportData, buildChatsExportData, filterChats, parseImportData, type HistorySortOrder } from '~/lib/history'
 import { logger } from '~/lib/logger'
+import type { ChatSession } from '~/types/chat'
+import type { DatabaseStats } from '~/types/database'
 
-/**
- * 履歴管理ページ用のコンポーザブル
- * 検索・フィルター・ソート・バッチ操作・個別チャット操作の状態管理とロジックを提供
- * ダイアログ表示は呼び出し側のコンポーネントで管理
- */
-export function useHistoryManagement() {
-  const router = useRouter()
-  const database = useDatabase()
-  const chatStore = useChatStore()
+const LOG_CONTEXT = { component: 'useHistoryManagement' }
+const ITEMS_PER_PAGE = 20
+const MAX_CHATS = 1000
 
-  const searchQuery = ref('')
-  const sortOrder = ref<'updatedAt' | 'createdAt' | 'title'>('updatedAt')
-  const showArchived = ref<boolean | null>(false)
-  const currentPage = ref(1)
-  const itemsPerPage = ref(20)
+const today = () => new Date().toISOString().slice(0, 10)
+
+/** 一覧の読み込みと、検索・絞り込み・並び替え・ページ分け */
+const useChatList = () => {
+  const chats = shallowRef<ChatSession[]>([])
+  const stats = shallowRef<DatabaseStats | null>(null)
   const loading = ref(false)
   const error = ref<string | null>(null)
-  const chats = ref<ChatSession[]>([])
-  const stats = ref<{ totalChats: number; totalMessages: number } | null>(null)
-  const batchMode = ref(false)
-  const selectedChats = ref(new Set<string>())
-  const selectAllChecked = ref(false)
 
-  const filteredChats = computed(() => {
-    let filtered = chats.value
+  const searchQuery = ref('')
+  const sortOrder = ref<HistorySortOrder>('updatedAt')
+  /** null ならアーカイブ済みも含めてすべて表示する */
+  const showArchived = ref<boolean | null>(false)
+  const selectedPage = ref(1)
 
-    // アーカイブフィルター
-    if (showArchived.value !== null) {
-      filtered = filtered.filter((chat) => (showArchived.value ? chat.isArchived : !chat.isArchived))
-    }
-    // 検索フィルター
-    if (searchQuery.value.trim()) {
-      const query = searchQuery.value.toLowerCase()
-      filtered = filtered.filter((chat) => chat.title.toLowerCase().includes(query) || chat.messages.some((msg) => msg.content.toLowerCase().includes(query)))
-    }
-    // ソート
-    filtered.sort((a, b) => {
-      switch (sortOrder.value) {
-        case 'title':
-          return a.title.localeCompare(b.title, 'ja')
-        case 'createdAt':
-          return b.createdAt - a.createdAt
-        case 'updatedAt':
-        default:
-          return b.updatedAt - a.updatedAt
-      }
-    })
-    const start = (currentPage.value - 1) * itemsPerPage.value
-    const end = start + itemsPerPage.value
-    return filtered.slice(start, end)
-  })
+  const filteredChats = computed(() => filterChats(chats.value, { searchQuery: searchQuery.value, sortOrder: sortOrder.value, showArchived: showArchived.value }))
+  const totalPages = computed(() => Math.max(1, Math.ceil(filteredChats.value.length / ITEMS_PER_PAGE)))
+  // 削除やアーカイブでページ数が減ったら、最後のページを表示する
+  const currentPage = computed({ get: () => Math.min(selectedPage.value, totalPages.value), set: (page) => (selectedPage.value = page) })
+  const visibleChats = computed(() => filteredChats.value.slice((currentPage.value - 1) * ITEMS_PER_PAGE, currentPage.value * ITEMS_PER_PAGE))
 
-  const totalPages = computed(() => {
-    const totalItems = chats.value.length
-    return Math.ceil(totalItems / itemsPerPage.value)
-  })
+  watch([searchQuery, sortOrder, showArchived], () => (selectedPage.value = 1))
 
   const loadChats = async () => {
     loading.value = true
     error.value = null
-
     try {
-      const options: GetChatsOptions = {
-        limit: 1000,
-        sortBy: 'updatedAt',
-        sortOrder: 'desc',
-      }
-
-      chats.value = await database.getChats(options)
-
-      await database.refreshStats()
-      stats.value = database.stats.value
-    } catch (raisedError) {
-      error.value = raisedError instanceof Error ? raisedError.message : '履歴の読み込みに失敗しました'
-      logger.error('履歴読み込みエラー:', { component: 'useHistoryManagement' }, raisedError)
+      ;[chats.value, stats.value] = await Promise.all([listChats({ limit: MAX_CHATS }), getChatStats()])
+    } catch (loadError) {
+      error.value = getErrorMessage(loadError)
+      logger.error('履歴の読み込みに失敗しました', LOG_CONTEXT, loadError)
     } finally {
       loading.value = false
     }
   }
 
-  const refreshData = async () => {
-    await loadChats()
-  }
+  return { chats, stats, loading, error, searchQuery, sortOrder, showArchived, totalPages, currentPage, visibleChats, loadChats }
+}
 
-  const createNewChat = () => {
-    chatStore.createNewSession()
-    router.push('/')
-  }
+/** 複数選択 */
+const useChatSelection = (visibleChats: Ref<ChatSession[]>) => {
+  const batchMode = ref(false)
+  const selectedIds = ref(new Set<string>())
+  const isAllSelected = computed(() => visibleChats.value.length > 0 && visibleChats.value.every(({ id }) => selectedIds.value.has(id)))
 
-  const selectChat = async (chat: ChatSession) => {
-    try {
-      const success = await chatStore.loadSession(chat.id)
-      if (!success) {
-        throw new Error('チャットの読み込みに失敗しました')
-      }
-      router.push('/')
-    } catch (raisedError) {
-      logger.error('チャットの選択に失敗:', { component: 'useHistoryManagement' }, raisedError)
-      throw new Error('チャットの読み込みに失敗しました', { cause: raisedError })
-    }
-  }
-
-  const updateChatTitle = async (chatId: string, newTitle: string) => {
-    const chat = chats.value.find((c) => c.id === chatId)
-    if (!chat) {
-      throw new Error('チャットが見つかりません')
-    }
-
-    if (newTitle && newTitle !== chat.title) {
-      const updatedChat = {
-        ...chat,
-        title: newTitle,
-        updatedAt: Date.now(),
-      }
-      await database.saveChat(updatedChat)
-      await loadChats()
-      return true
-    }
-    return false
-  }
-
-  const toggleArchive = async (chat: ChatSession) => {
-    try {
-      const updatedChat = {
-        ...chat,
-        isArchived: !chat.isArchived,
-        updatedAt: Date.now(),
-      }
-      await database.saveChat(updatedChat)
-      await loadChats()
-    } catch {
-      throw new Error('アーカイブ状態の変更に失敗しました')
-    }
-  }
-
-  const deleteChatById = async (chatId: string) => {
-    try {
-      await database.deleteChat(chatId)
-      await loadChats()
-    } catch {
-      throw new Error('チャットの削除に失敗しました')
-    }
-  }
-
-  const exportChat = async (chat: ChatSession) => {
-    try {
-      const exportData = { ...buildChatExportData(chat), exportedAt: Date.now() }
-
-      downloadJson(exportData, `gemini-chat-${chat.title}-${new Date().toISOString().slice(0, 10)}.json`)
-    } catch {
-      throw new Error('エクスポートに失敗しました')
-    }
-  }
+  const selectAll = () => visibleChats.value.forEach(({ id }) => selectedIds.value.add(id))
+  const clearSelection = () => selectedIds.value.clear()
 
   const toggleBatchMode = () => {
     batchMode.value = !batchMode.value
-    if (!batchMode.value) {
-      selectedChats.value.clear()
-      selectAllChecked.value = false
-    }
+    clearSelection()
   }
 
-  const toggleChatSelection = (chatId: string) => {
-    if (selectedChats.value.has(chatId)) {
-      selectedChats.value.delete(chatId)
-    } else {
-      selectedChats.value.add(chatId)
-    }
-    updateSelectAllState()
+  const toggleSelection = (chatId: string) => {
+    if (!selectedIds.value.delete(chatId)) selectedIds.value.add(chatId)
   }
 
-  const handleSelectAll = (checked: boolean) => {
-    if (checked) {
-      filteredChats.value.forEach((chat) => {
-        selectedChats.value.add(chat.id)
-      })
-    } else {
-      selectedChats.value.clear()
-    }
-    selectAllChecked.value = checked
-  }
+  return { batchMode, selectedIds, isAllSelected, toggleBatchMode, toggleSelection, selectAll, clearSelection }
+}
 
-  const updateSelectAllState = () => {
-    const visibleChatIds = new Set(filteredChats.value.map((chat) => chat.id))
-    const selectedVisibleChats = Array.from(selectedChats.value).filter((id) => visibleChatIds.has(id))
-    selectAllChecked.value = selectedVisibleChats.length === filteredChats.value.length && filteredChats.value.length > 0
-  }
+/** データベースの変更と、結果の通知 */
+const useChatChanges = (loadChats: () => Promise<void>) => {
+  const dialogs = useDialogs()
+  const { applyToOpenChat, discardIfOpen } = useOpenChat()
 
-  const batchExport = async () => {
-    if (selectedChats.value.size === 0) return
-
-    const selectedChatList = chats.value.filter((chat) => selectedChats.value.has(chat.id))
-
-    const exportData = buildChatsExportData(selectedChatList)
-
+  /** 操作を実行し、結果を知らせる。操作が成功時の文言を返さなければ、失敗したときだけ知らせる */
+  const run = async (failureMessage: string, action: () => Promise<string | null> | null) => {
     try {
-      downloadJson(exportData, `gemini-chats-batch-${new Date().toISOString().slice(0, 10)}.json`)
-
-      toggleBatchMode()
-      return selectedChats.value.size
-    } catch {
-      throw new Error('バッチエクスポートに失敗しました')
-    }
-  }
-
-  const batchArchiveChats = async () => {
-    if (selectedChats.value.size === 0) return 0
-
-    try {
-      const updatePromises = Array.from(selectedChats.value).map(async (chatId) => {
-        const chat = chats.value.find((c) => c.id === chatId)
-        if (chat) {
-          const updatedChat = {
-            ...chat,
-            isArchived: true,
-            updatedAt: Date.now(),
-          }
-          await database.saveChat(updatedChat)
-        }
-      })
-
-      await Promise.all(updatePromises)
-      await loadChats()
-      const count = selectedChats.value.size
-      toggleBatchMode()
-      return count
-    } catch {
-      throw new Error('バッチアーカイブに失敗しました')
-    }
-  }
-
-  const batchDeleteChats = async () => {
-    if (selectedChats.value.size === 0) return 0
-
-    try {
-      const deletePromises = Array.from(selectedChats.value).map((chatId) => database.deleteChat(chatId))
-
-      await Promise.all(deletePromises)
-      await loadChats()
-      const count = selectedChats.value.size
-      toggleBatchMode()
-      return count
-    } catch {
-      throw new Error('バッチ削除に失敗しました')
-    }
-  }
-
-  const importChats = async (file: File): Promise<number> => {
-    try {
-      const fileContent = await file.text()
-      const data = JSON.parse(fileContent)
-
-      const importedChats = parseImportData(data)
-
-      const savePromises = importedChats.map((chat) => database.saveChat(chat))
-      await Promise.all(savePromises)
-
-      await loadChats()
-      return importedChats.length
+      const message = await action()
+      if (message) dialogs.showAlert(message, '成功')
     } catch (error) {
-      if (error instanceof Error) {
-        throw new TypeError(`インポートに失敗しました: ${error.message}`, { cause: error })
-      }
-      throw new Error('インポートに失敗しました', { cause: error })
+      logger.error(failureMessage, LOG_CONTEXT, error)
+      dialogs.showAlert(`${failureMessage}: ${getErrorMessage(error)}`, 'エラー')
     }
   }
 
-  watch([searchQuery, sortOrder, showArchived], () => {
-    currentPage.value = 1
-  })
-
-  const initialize = async () => {
+  const changeChats = async (chatIds: string[], changes: { title?: string; isArchived?: boolean }) => {
+    const datedChanges = { ...changes, updatedAt: Date.now() }
+    await updateChats(chatIds, datedChanges)
+    applyToOpenChat(chatIds, datedChanges)
     await loadChats()
   }
 
-  return {
-    searchQuery,
-    sortOrder,
-    showArchived,
-    currentPage,
-    loading,
-    error,
-    stats,
-    batchMode,
-    selectedChats,
-    selectAllChecked,
-
-    filteredChats,
-    totalPages,
-
-    loadChats,
-    refreshData,
-
-    createNewChat,
-    selectChat,
-
-    updateChatTitle,
-    toggleArchive,
-    deleteChatById,
-    exportChat,
-    importChats,
-
-    toggleBatchMode,
-    toggleChatSelection,
-    handleSelectAll,
-    batchExport,
-    batchArchiveChats,
-    batchDeleteChats,
-
-    initialize,
+  const removeChats = async (chatIds: string[]) => {
+    await deleteChats(chatIds)
+    discardIfOpen(chatIds)
+    await loadChats()
   }
+
+  return { dialogs, run, changeChats, removeChats }
+}
+
+type ChatChanges = ReturnType<typeof useChatChanges>
+
+/** 1件のチャットへの操作 */
+const useChatActions = ({ dialogs, run, changeChats, removeChats }: ChatChanges) => {
+  const { openChat } = useOpenChat()
+  const editingChat = shallowRef<ChatSession | null>(null)
+
+  const selectChat = (chat: ChatSession) =>
+    run('チャットの読み込みに失敗しました', async () => {
+      await openChat(chat.id)
+      return null
+    })
+
+  const renameChat = async (title: string) => {
+    const chat = editingChat.value
+    if (!chat || title === chat.title) return
+    await run('タイトルの更新に失敗しました', async () => {
+      await changeChats([chat.id], { title })
+      return 'タイトルを更新しました'
+    })
+  }
+
+  const toggleArchive = (chat: ChatSession) =>
+    run('アーカイブ状態の変更に失敗しました', async () => {
+      await changeChats([chat.id], { isArchived: !chat.isArchived })
+      return null
+    })
+
+  const deleteChat = async (chat: ChatSession) => {
+    const message = `「${chat.title}」を削除してもよろしいですか？`
+    if (!(await dialogs.showConfirm({ title: 'チャット削除', message, description: 'この操作は取り消せません', confirmText: '削除', isDangerous: true }))) return
+    await run('チャットの削除に失敗しました', async () => {
+      await removeChats([chat.id])
+      return 'チャットを削除しました'
+    })
+  }
+
+  const exportChat = (chat: ChatSession) =>
+    run('エクスポートに失敗しました', () => {
+      downloadJson({ ...buildChatExportData(chat), exportedAt: Date.now() }, `gemini-chat-${chat.title}-${today()}.json`)
+      return null
+    })
+
+  return { editingChat, selectChat, renameChat, toggleArchive, deleteChat, exportChat }
+}
+
+/** 選択中のチャットへの一括操作 */
+const useBatchActions = (chats: Ref<ChatSession[]>, { selectedIds, toggleBatchMode }: ReturnType<typeof useChatSelection>, { dialogs, run, changeChats, removeChats }: ChatChanges) => {
+  const batchExport = () =>
+    run('バッチエクスポートに失敗しました', () => {
+      downloadJson(buildChatsExportData(chats.value.filter(({ id }) => selectedIds.value.has(id))), `gemini-chats-batch-${today()}.json`)
+      toggleBatchMode()
+      return null
+    })
+
+  const batchArchive = async () => {
+    const chatIds = [...selectedIds.value]
+    const message = `${chatIds.length}件のチャットをアーカイブしますか？`
+    if (!(await dialogs.showConfirm({ title: 'バッチアーカイブ', message, description: 'この操作は取り消せません', confirmText: 'アーカイブ' }))) return
+    await run('バッチアーカイブに失敗しました', async () => {
+      await changeChats(chatIds, { isArchived: true })
+      toggleBatchMode()
+      return `${chatIds.length}件のチャットをアーカイブしました`
+    })
+  }
+
+  const batchDelete = async () => {
+    const chatIds = [...selectedIds.value]
+    const message = `${chatIds.length}件のチャットを削除しますか？`
+    const description = 'この操作は取り消せません。削除されたデータは復元できません'
+    if (!(await dialogs.showConfirm({ title: 'バッチ削除', message, description, confirmText: '削除', isDangerous: true }))) return
+    await run('バッチ削除に失敗しました', async () => {
+      await removeChats(chatIds)
+      toggleBatchMode()
+      return `${chatIds.length}件のチャットを削除しました`
+    })
+  }
+
+  return { batchExport, batchArchive, batchDelete }
+}
+
+/** 履歴ページの状態と操作 */
+export const useHistoryManagement = () => {
+  const list = useChatList()
+  const selection = useChatSelection(list.visibleChats)
+  const changes = useChatChanges(list.loadChats)
+
+  const isImportDialogOpen = ref(false)
+  const importChats = (file: File) =>
+    changes.run('インポートに失敗しました', async () => {
+      const imported = parseImportData(JSON.parse(await file.text()))
+      await saveChats(imported)
+      await list.loadChats()
+      return `${imported.length}件のチャットをインポートしました`
+    })
+
+  return {
+    ...list,
+    ...selection,
+    ...useChatActions(changes),
+    ...useBatchActions(list.chats, selection, changes),
+    dialogs: changes.dialogs,
+    isImportDialogOpen,
+    importChats,
+    createNewChat: useOpenChat().createNewChat,
+  }
+}
+
+const historyKey: InjectionKey<ReturnType<typeof useHistoryManagement>> = Symbol('history')
+
+/** 履歴ページで呼び、状態をページ内の部品と共有する */
+export const provideHistory = () => {
+  const history = useHistoryManagement()
+  provide(historyKey, history)
+  return history
+}
+
+/** 履歴ページの部品で使う */
+export const useHistory = () => {
+  const history = inject(historyKey)
+  if (!history) throw new Error('useHistory は履歴ページの中で使ってください')
+  return history
 }

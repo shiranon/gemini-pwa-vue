@@ -9,7 +9,7 @@
       <div class="space-y-4">
         <div
           class="border-border hover:border-primary/40 rounded-lg border-2 border-dashed p-6 text-center transition-colors"
-          @drop="handleDrop"
+          @drop.prevent="handleDrop"
           @dragover.prevent
           @dragenter.prevent
         >
@@ -23,7 +23,7 @@
             type="file"
             accept=".json"
             class="hidden"
-            @change="handleFileSelect"
+            @change="selectedFile = fileInput?.files?.[0] ?? selectedFile"
           />
           <Button
             variant="outline"
@@ -66,20 +66,15 @@
       <DialogFooter>
         <Button
           variant="outline"
-          @click="handleCancel"
+          @click="isOpen = false"
         >
           キャンセル
         </Button>
         <Button
-          :disabled="!selectedFile || importing"
+          :disabled="!selectedFile"
           @click="handleImport"
         >
-          <Icon
-            v-if="importing"
-            icon="material-symbols:sync"
-            class="mr-2 h-4 w-4 animate-spin"
-          />
-          {{ importing ? 'インポート中...' : 'インポート' }}
+          インポート
         </Button>
       </DialogFooter>
     </DialogContent>
@@ -87,83 +82,33 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { shallowRef, useTemplateRef, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import { Button } from '~/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '~/components/ui/dialog'
+import { formatFileSize } from '~/lib/format'
 
-interface Props {
-  open?: boolean
-}
+const isOpen = defineModel<boolean>({ default: false })
+const emit = defineEmits<{ import: [file: File] }>()
 
-interface Emits {
-  (e: 'update:open', value: boolean): void
-  (e: 'import', file: File): void
-  (e: 'cancel'): void
-}
-
-const props = withDefaults(defineProps<Props>(), {
-  open: false,
-})
-
-const emit = defineEmits<Emits>()
-
-const fileInput = ref<HTMLInputElement>()
-const selectedFile = ref<File | null>(null)
-const importing = ref(false)
-
-const isOpen = computed({
-  get: () => props.open,
-  set: (value: boolean) => emit('update:open', value),
-})
-
-const handleFileSelect = (event: Event) => {
-  const target = event.target as HTMLInputElement
-  const file = target.files?.[0]
-  if (file) {
-    selectedFile.value = file
-  }
-}
-
-const handleDrop = (event: DragEvent) => {
-  event.preventDefault()
-  const file = event.dataTransfer?.files[0]
-  if (file && file.type === 'application/json') {
-    selectedFile.value = file
-  }
-}
+const fileInput = useTemplateRef<HTMLInputElement>('fileInput')
+const selectedFile = shallowRef<File | null>(null)
 
 const clearFile = () => {
   selectedFile.value = null
-  if (fileInput.value) {
-    fileInput.value.value = ''
-  }
+  // 同じファイルを選び直せるようにする
+  if (fileInput.value) fileInput.value.value = ''
 }
 
-const formatFileSize = (bytes: number): string => {
-  if (bytes === 0) return '0 B'
-  const k = 1024
-  const sizes = ['B', 'KB', 'MB', 'GB']
-  const i = Math.floor(Math.log(bytes) / Math.log(k))
-  return `${Number.parseFloat((bytes / k ** i).toFixed(1))} ${sizes[i]}`
+watch(isOpen, clearFile)
+
+const handleDrop = (event: DragEvent) => {
+  const file = event.dataTransfer?.files[0]
+  if (file?.type === 'application/json') selectedFile.value = file
 }
 
-const handleImport = async () => {
-  if (!selectedFile.value) return
-
-  importing.value = true
-  try {
-    emit('import', selectedFile.value)
-    clearFile()
-    isOpen.value = false
-  } finally {
-    importing.value = false
-  }
-}
-
-const handleCancel = () => {
-  clearFile()
-  emit('cancel')
+const handleImport = () => {
+  if (selectedFile.value) emit('import', selectedFile.value)
   isOpen.value = false
 }
 </script>

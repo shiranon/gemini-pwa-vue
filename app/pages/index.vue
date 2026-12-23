@@ -18,22 +18,5 @@ import ChatInterface from '~/components/organisms/page-chat/ChatInterface.vue'
 
 const chatStore = useChatStore()
 
-onMounted(async () => {
-  await chatStore.initialize()
-})
+onMounted(chatStore.initialize)
 </script>
-
-<style scoped>
-.chat-page {
-  height: 100vh;
-  display: flex;
-  flex-direction: column;
-  background: #f8fafc;
-}
-
-@media (prefers-color-scheme: dark) {
-  .chat-page {
-    background: #0f172a;
-  }
-}
-</style>

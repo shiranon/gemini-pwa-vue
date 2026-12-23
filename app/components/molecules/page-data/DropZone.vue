@@ -4,10 +4,10 @@
       <div
         class="border-muted-foreground/25 hover:border-muted-foreground/50 hover:bg-muted/25 cursor-pointer rounded-lg border-2 border-dashed p-8 text-center transition-all md:p-12"
         :class="{ 'border-primary bg-primary/5': dragOver }"
-        @drop="handleFileDrop"
-        @dragover="handleDragOver"
-        @dragleave="handleDragLeave"
-        @click="openFileDialog"
+        @drop.prevent="handleDrop"
+        @dragover.prevent="dragOver = true"
+        @dragleave.prevent="dragOver = false"
+        @click="fileInput?.click()"
       >
         <div class="flex flex-col items-center gap-4">
           <div class="opacity-60">
@@ -31,59 +31,30 @@
         type="file"
         accept=".json"
         class="hidden"
-        @change="handleFileSelect"
+        @change="selectFile(fileInput?.files)"
       />
     </CardContent>
   </Card>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, useTemplateRef } from 'vue'
 import { Icon } from '@iconify/vue'
 import { Card, CardContent } from '~/components/ui/card'
 import { Badge } from '~/components/ui/badge'
 
+const emit = defineEmits<{ 'file-selected': [file: File] }>()
+
 const dragOver = ref(false)
-const fileInput = ref<HTMLInputElement>()
+const fileInput = useTemplateRef<HTMLInputElement>('fileInput')
 
-const emit = defineEmits<{
-  'file-selected': [file: File]
-}>()
+const selectFile = (files: FileList | null | undefined) => {
+  const file = files?.[0]
+  if (file) emit('file-selected', file)
+}
 
-function handleFileDrop(e: DragEvent) {
-  e.preventDefault()
+const handleDrop = (event: DragEvent) => {
   dragOver.value = false
-
-  const files = e.dataTransfer?.files
-  if (files && files.length > 0) {
-    const file = files[0]
-    if (file) {
-      emit('file-selected', file)
-    }
-  }
-}
-
-function handleDragOver(e: DragEvent) {
-  e.preventDefault()
-  dragOver.value = true
-}
-
-function handleDragLeave(e: DragEvent) {
-  e.preventDefault()
-  dragOver.value = false
-}
-
-function handleFileSelect(e: Event) {
-  const input = e.target as HTMLInputElement
-  if (input.files && input.files.length > 0) {
-    const file = input.files[0]
-    if (file) {
-      emit('file-selected', file)
-    }
-  }
-}
-
-function openFileDialog() {
-  fileInput.value?.click()
+  selectFile(event.dataTransfer?.files)
 }
 </script>

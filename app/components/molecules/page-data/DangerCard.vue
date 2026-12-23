@@ -8,39 +8,36 @@
         </AlertDescription>
       </Alert>
 
-      <div class="mt-4">
-        <Button
-          :disabled="disabled"
-          variant="destructive"
-          @click="$emit('action')"
-        >
-          <Icon
-            :icon="icon"
-            class="mr-2 h-4 w-4"
-          />
-          {{ buttonText }}
-        </Button>
-      </div>
+      <Button
+        class="mt-4"
+        :disabled="loading"
+        variant="destructive"
+        @click="$emit('action')"
+      >
+        <Icon
+          :icon="icon"
+          class="mr-2 h-4 w-4"
+        />
+        {{ buttonText }}
+      </Button>
     </CardContent>
   </Card>
 </template>
 
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
+import { Alert, AlertDescription, AlertTitle } from '~/components/ui/alert'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent } from '~/components/ui/card'
-import { Alert, AlertTitle, AlertDescription } from '~/components/ui/alert'
+import { useDataPage } from '~/composables/useDataManagement'
 
-interface Props {
+defineProps<{
   title: string
   description: string
   icon: string
   buttonText: string
-  disabled: boolean
-}
-
-defineProps<Props>()
-defineEmits<{
-  action: []
 }>()
+defineEmits<{ action: [] }>()
+
+const { loading } = useDataPage()
 </script>

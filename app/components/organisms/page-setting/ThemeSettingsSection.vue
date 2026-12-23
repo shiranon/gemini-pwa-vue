@@ -5,23 +5,20 @@
     single-column
     :default-open="false"
   >
-    <SettingItem
+    <SettingBlock
       label="テーマプリセット"
       description="選択したテーマがアプリ全体に即時適用されます"
-      standalone
     >
       <RadioGroup
-        :model-value="localSettings.themePreset"
+        :model-value="settings.themePreset"
         class="grid gap-4 md:grid-cols-2"
-        @update:model-value="onPresetSelect"
+        @update:model-value="selectPreset"
       >
         <label
           v-for="option in presetOptions"
           :key="option.value"
-          :class="[
-            'focus-within:ring-ring/50 hover:border-foreground/30 relative flex cursor-pointer flex-col rounded-lg border p-4 transition-colors focus-within:ring-2 focus-within:outline-none',
-            localSettings.themePreset === option.value ? 'border-primary ring-ring/60 ring-2' : 'border-border',
-          ]"
+          class="focus-within:ring-ring/50 hover:border-foreground/30 relative flex cursor-pointer flex-col rounded-lg border p-4 transition-colors focus-within:ring-2 focus-within:outline-none"
+          :class="settings.themePreset === option.value ? 'border-primary ring-ring/60 ring-2' : 'border-border'"
         >
           <div class="flex items-center justify-between gap-3">
             <div class="flex flex-col">
@@ -44,35 +41,25 @@
           </div>
         </label>
       </RadioGroup>
-    </SettingItem>
+    </SettingBlock>
   </SettingSection>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-import SettingSection from '~/components/molecules/page-setting/SettingSection.vue'
-import SettingItem from '~/components/molecules/page-setting/SettingItem.vue'
-import { RadioGroup, RadioGroupItem } from '~/components/ui/radio-group'
 import type { AcceptableValue } from 'reka-ui'
-import type { AppSettings, ThemePresetId } from '~/types/settings'
+import SettingBlock from '~/components/molecules/page-setting/SettingBlock.vue'
+import SettingSection from '~/components/molecules/page-setting/SettingSection.vue'
+import { RadioGroup, RadioGroupItem } from '~/components/ui/radio-group'
+import { useSettingsDraft } from '~/composables/useSettingsDraft'
 import { applyTheme, getThemeBubbleColors, getThemePresetOptions } from '~/lib/theme'
 
-interface Props {
-  localSettings: AppSettings
-  updateLocalSetting: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => void
-}
+const presetOptions = getThemePresetOptions()
+const { settings } = useSettingsDraft()
 
-const props = defineProps<Props>()
-
-const presetOptions = computed(() => getThemePresetOptions())
-
-const onPresetSelect = (value: AcceptableValue) => {
-  if (typeof value !== 'string') return
-  const id = value as ThemePresetId
-  const bubbles = getThemeBubbleColors(id)
-  props.updateLocalSetting('themePreset', id)
-  props.updateLocalSetting('userBubbleColor', bubbles.user)
-  props.updateLocalSetting('assistantBubbleColor', bubbles.assistant)
-  applyTheme(id)
+const selectPreset = (value: AcceptableValue) => {
+  const preset = presetOptions.find((option) => option.value === value)?.value
+  if (!preset) return
+  Object.assign(settings.value, { themePreset: preset, ...getThemeBubbleColors(preset) })
+  applyTheme(preset)
 }
 </script>

@@ -24,13 +24,6 @@ export function isIntegerInRange(value: unknown, min: number, max: number): valu
 }
 
 /**
- * 空でない文字列かどうかをチェック
- */
-export function isNonEmptyString(value: unknown): value is string {
-  return typeof value === 'string' && value.trim().length > 0
-}
-
-/**
  * 空でない配列かどうかをチェック
  */
 export function isNonEmptyArray<T>(value: unknown): value is T[] {
