@@ -1,291 +1,80 @@
-import { describe, expect, it } from 'bun:test'
+import { beforeEach, describe, expect, it, mock } from 'bun:test'
+import type { ChatMessage } from '~/types/chat'
+import type { BackgroundImageRecord, DatabaseOperationResult } from '~/types/database'
 
-describe('backgroundManager', () => {
-  it('extractBackgroundSelectionFromMessageが正しく動作する', () => {
-    // 正常なFunction Calling結果を含むメッセージ
-    const validMessage = {
-      role: 'assistant' as const,
-      content: '背景を変更しました',
-      functionResults: [
-        {
-          name: 'manageBackground',
-          result: {
-            data: {
-              selectionResult: {
-                categoryName: 'Nature',
-                imageName: 'forest.jpg',
-              },
-            },
-          },
-        },
-      ],
-    }
+const findImage = mock(async (_category: string, _name: string): Promise<DatabaseOperationResult<BackgroundImageRecord | null>> => ({ success: true, data: null }))
+mock.module('~/lib/database', () => ({ dbGetBackgroundImageByNames: findImage }))
 
-    const extractFunction = (message: Record<string, unknown>) => {
-      if (message.role !== 'assistant' || !message.functionResults) {
-        return null
-      }
+const { extractBackgroundSelectionFromMessage, getBackgroundImageDataUrl, getLatestAssistantMessage } = await import('~/lib/backgroundManager')
 
-      const functionResults = message.functionResults as Record<string, unknown>[]
-      const backgroundResult = functionResults.find((result: Record<string, unknown>) => {
-        if (result.name === 'manageBackground' && result.result && typeof result.result === 'object') {
-          const resultData = result.result as Record<string, unknown>
-          return resultData.data && typeof resultData.data === 'object' && 'selectionResult' in resultData.data
-        }
-        return false
-      })
+const message = (overrides: Partial<ChatMessage> = {}): ChatMessage => ({ role: 'assistant', content: '', timestamp: 1, ...overrides })
+const functionResult = (result: unknown, name = 'manageBackground') => ({ name, args: {}, result })
+const selection = (value: unknown) => functionResult({ success: true, data: { selectionResult: value } })
+const image = (base64Data: string): BackgroundImageRecord => ({ id: 'i', categoryId: 'c', name: '森', mimeType: 'image/png', base64Data, size: 1, createdAt: 1, updatedAt: 1 })
 
-      if (!backgroundResult?.result || typeof backgroundResult.result !== 'object' || !('data' in backgroundResult.result)) {
-        return null
-      }
+beforeEach(() => {
+  findImage.mockReset()
+})
 
-      const resultData = backgroundResult.result as Record<string, unknown>
-      if (!resultData.data || typeof resultData.data !== 'object' || !('selectionResult' in resultData.data)) {
-        return null
-      }
+describe('extractBackgroundSelectionFromMessage', () => {
+  const chosen = { categoryName: '屋外', imageName: '森', selectionResult: '屋外/森' }
 
-      const data = resultData.data as Record<string, unknown>
-      const selectionResult = data.selectionResult as Record<string, unknown>
-
-      if (typeof selectionResult.categoryName === 'string' && typeof selectionResult.imageName === 'string') {
-        return {
-          categoryName: selectionResult.categoryName,
-          imageName: selectionResult.imageName,
-        }
-      }
-
-      return null
-    }
-
-    const result = extractFunction(validMessage)
-    expect(result).toBeDefined()
-    expect(result?.categoryName).toBe('Nature')
-    expect(result?.imageName).toBe('forest.jpg')
+  it('manageBackground の結果からカテゴリー名と画像名を取り出す', () => {
+    expect(extractBackgroundSelectionFromMessage(message({ functionResults: [selection(chosen)] }))).toEqual({ categoryName: '屋外', imageName: '森' })
   })
 
-  it('extractBackgroundSelectionFromMessageがassistant以外のメッセージでnullを返す', () => {
-    const userMessage = {
-      role: 'user' as const,
-      content: '背景を変更してください',
-    }
-
-    const extractFunction = (message: Record<string, unknown>) => {
-      if (message.role !== 'assistant' || !message.functionResults) {
-        return null
-      }
-      return null
-    }
-
-    const result = extractFunction(userMessage)
-    expect(result).toBeNull()
+  it('他の関数や失敗した結果は飛ばして探す', () => {
+    const functionResults = [functionResult({ data: { selectionResult: chosen } }, 'rollDice'), functionResult(null), functionResult({ success: false }), selection(chosen)]
+    expect(extractBackgroundSelectionFromMessage(message({ functionResults }))).toEqual({ categoryName: '屋外', imageName: '森' })
   })
 
-  it('extractBackgroundSelectionFromMessageがfunctionResultsがないメッセージでnullを返す', () => {
-    const messageWithoutFunctionResults = {
-      role: 'assistant' as const,
-      content: '通常のメッセージです',
-    }
-
-    const extractFunction = (message: Record<string, unknown>) => {
-      if (message.role !== 'assistant' || !message.functionResults) {
-        return null
-      }
-      return null
-    }
-
-    const result = extractFunction(messageWithoutFunctionResults)
-    expect(result).toBeNull()
+  it.each([
+    ['結果がない', []],
+    ['data がない', [functionResult({ success: true })]],
+    ['選択結果がオブジェクトではない', [selection('屋外/森')]],
+    ['画像名が文字列ではない', [selection({ categoryName: '屋外', imageName: 1 })]],
+  ])('%s場合は null を返す', (_label, functionResults) => {
+    expect(extractBackgroundSelectionFromMessage(message({ functionResults }))).toBeNull()
   })
 
-  it('extractBackgroundSelectionFromMessageがmanageBackground以外のfunctionでnullを返す', () => {
-    const messageWithOtherFunction = {
-      role: 'assistant' as const,
-      content: '他の機能を実行しました',
-      functionResults: [
-        {
-          name: 'otherFunction',
-          result: {
-            data: {
-              someResult: 'value',
-            },
-          },
-        },
-      ],
-    }
+  it('assistant 以外のメッセージ・関数の結果がないメッセージでは null を返す', () => {
+    expect(extractBackgroundSelectionFromMessage(message({ role: 'user', functionResults: [selection(chosen)] }))).toBeNull()
+    expect(extractBackgroundSelectionFromMessage(message())).toBeNull()
+  })
+})
 
-    const extractFunction = (message: Record<string, unknown>) => {
-      if (message.role !== 'assistant' || !message.functionResults) {
-        return null
-      }
-
-      const functionResults = message.functionResults as Record<string, unknown>[]
-      const backgroundResult = functionResults.find((result: Record<string, unknown>) => {
-        if (result.name === 'manageBackground' && result.result && typeof result.result === 'object') {
-          const resultData = result.result as Record<string, unknown>
-          return resultData.data && typeof resultData.data === 'object' && 'selectionResult' in resultData.data
-        }
-        return false
-      })
-
-      return backgroundResult ? { categoryName: 'test', imageName: 'test.jpg' } : null
-    }
-
-    const result = extractFunction(messageWithOtherFunction)
-    expect(result).toBeNull()
+describe('getBackgroundImageDataUrl', () => {
+  it('保存された画像の Data URL を返す', async () => {
+    findImage.mockResolvedValue({ success: true, data: image('AAAA') })
+    expect(await getBackgroundImageDataUrl('屋外', '森')).toBe('data:image/png;base64,AAAA')
+    expect(findImage).toHaveBeenCalledWith('屋外', '森')
   })
 
-  it('getBackgroundImageDataUrlが正しく動作する', async () => {
-    const mockImageData = {
-      mimeType: 'image/jpeg',
-      base64Data: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
-    }
-
-    const getBackgroundImageDataUrl = async (_categoryName: string, _imageName: string) => {
-      // モック実装
-      if (_categoryName === 'Nature' && _imageName === 'forest.jpg') {
-        return `data:${mockImageData.mimeType};base64,${mockImageData.base64Data}`
-      }
-      return null
-    }
-
-    const result = await getBackgroundImageDataUrl('Nature', 'forest.jpg')
-    expect(result).toBeDefined()
-    expect(result).toContain('data:image/jpeg;base64,')
-    expect(result).toContain(mockImageData.base64Data)
+  it('存在しない画像・取得エラー・例外では null を返す', async () => {
+    findImage.mockResolvedValueOnce({ success: true, data: null })
+    expect(await getBackgroundImageDataUrl('屋外', '海')).toBeNull()
+    findImage.mockResolvedValueOnce({ success: false, error: 'DBエラー' })
+    expect(await getBackgroundImageDataUrl('屋外', '森')).toBeNull()
+    findImage.mockRejectedValueOnce(new Error('DBエラー'))
+    expect(await getBackgroundImageDataUrl('屋外', '森')).toBeNull()
   })
 
-  it('getBackgroundImageDataUrlが存在しない画像でnullを返す', async () => {
-    const getBackgroundImageDataUrl = async (_categoryName: string, _imageName: string) => {
-      // モック実装
-      return null
-    }
+  it('大きすぎる画像では null を返す', async () => {
+    findImage.mockResolvedValueOnce({ success: true, data: image('A'.repeat(13_107_200)) })
+    expect(await getBackgroundImageDataUrl('屋外', '森')).not.toBeNull()
+    findImage.mockResolvedValueOnce({ success: true, data: image('A'.repeat(13_107_201)) })
+    expect(await getBackgroundImageDataUrl('屋外', '森')).toBeNull()
+  })
+})
 
-    const result = await getBackgroundImageDataUrl('NonExistent', 'image.jpg')
-    expect(result).toBeNull()
+describe('getLatestAssistantMessage', () => {
+  it('最後の assistant メッセージを返す', () => {
+    const messages = [message({ content: '1' }), message({ content: '2' }), message({ content: '3', role: 'user' })]
+    expect(getLatestAssistantMessage(messages)?.content).toBe('2')
   })
 
-  it('getLatestAssistantMessageが正しく動作する', () => {
-    const messages = [
-      {
-        role: 'user' as const,
-        content: 'こんにちは',
-      },
-      {
-        role: 'assistant' as const,
-        content: 'こんにちは！',
-      },
-      {
-        role: 'user' as const,
-        content: '背景を変更してください',
-      },
-      {
-        role: 'assistant' as const,
-        content: '背景を変更しました',
-        functionResults: [
-          {
-            name: 'manageBackground',
-            result: {
-              data: {
-                selectionResult: {
-                  categoryName: 'Nature',
-                  imageName: 'forest.jpg',
-                },
-              },
-            },
-          },
-        ],
-      },
-    ]
-
-    const getLatestAssistantMessage = (messages: Record<string, unknown>[]) => {
-      const assistantMessages = messages.filter((msg) => msg.role === 'assistant')
-      const latestMessage = assistantMessages[assistantMessages.length - 1]
-      return latestMessage ?? null
-    }
-
-    const result = getLatestAssistantMessage(messages)
-    expect(result).toBeDefined()
-    expect(result?.role).toBe('assistant')
-    expect(result?.content).toBe('背景を変更しました')
-    expect(result?.functionResults).toBeDefined()
-  })
-
-  it('getLatestAssistantMessageがassistantメッセージがない場合にnullを返す', () => {
-    const messages = [
-      {
-        role: 'user' as const,
-        content: 'こんにちは',
-      },
-      {
-        role: 'user' as const,
-        content: '背景を変更してください',
-      },
-    ]
-
-    const getLatestAssistantMessage = (messages: Record<string, unknown>[]) => {
-      const assistantMessages = messages.filter((msg) => msg.role === 'assistant')
-      const latestMessage = assistantMessages[assistantMessages.length - 1]
-      return latestMessage ?? null
-    }
-
-    const result = getLatestAssistantMessage(messages)
-    expect(result).toBeNull()
-  })
-
-  it('getLatestAssistantMessageが空のメッセージ配列でnullを返す', () => {
-    const messages: Record<string, unknown>[] = []
-
-    const getLatestAssistantMessage = (messages: Record<string, unknown>[]) => {
-      const assistantMessages = messages.filter((msg) => msg.role === 'assistant')
-      const latestMessage = assistantMessages[assistantMessages.length - 1]
-      return latestMessage ?? null
-    }
-
-    const result = getLatestAssistantMessage(messages)
-    expect(result).toBeNull()
-  })
-
-  it('BackgroundSelectionResultの型が正しく定義されている', () => {
-    interface BackgroundSelectionResult {
-      categoryName: string
-      imageName: string
-    }
-
-    const result: BackgroundSelectionResult = {
-      categoryName: 'Nature',
-      imageName: 'forest.jpg',
-    }
-
-    expect(typeof result.categoryName).toBe('string')
-    expect(typeof result.imageName).toBe('string')
-    expect(result.categoryName).toBe('Nature')
-    expect(result.imageName).toBe('forest.jpg')
-  })
-
-  it('Data URLの形式が正しく生成される', () => {
-    const mimeType = 'image/jpeg'
-    const base64Data = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
-    const dataUrl = `data:${mimeType};base64,${base64Data}`
-
-    expect(dataUrl).toBe('data:image/jpeg;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==')
-    expect(dataUrl.startsWith('data:')).toBe(true)
-    expect(dataUrl.includes('base64,')).toBe(true)
-  })
-
-  it('エラーハンドリングが正しく動作する', () => {
-    const handleError = (error: unknown) => {
-      if (error instanceof Error) {
-        return error.message
-      }
-      return 'Unknown error'
-    }
-
-    const testError = new Error('Database connection failed')
-    const result = handleError(testError)
-    expect(result).toBe('Database connection failed')
-
-    const unknownError = 'String error'
-    const unknownResult = handleError(unknownError)
-    expect(unknownResult).toBe('Unknown error')
+  it('assistant メッセージがなければ null を返す', () => {
+    expect(getLatestAssistantMessage([message({ role: 'user' })])).toBeNull()
+    expect(getLatestAssistantMessage([])).toBeNull()
   })
 })

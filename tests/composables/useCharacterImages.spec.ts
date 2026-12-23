@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, mock } from 'bun:test'
-import type { FolderStructure } from '~/composables/useFolderUpload'
+import type { FolderStructure } from '~/lib/imageFolder'
 import type { CharacterImageRecord, CharacterOutfitRecord, CharacterRecord } from '../../app/types/database'
 
 // ============================================================================
@@ -220,6 +220,19 @@ describe('imageBulkUpload', () => {
       expect(result.failed).toBe(1)
       expect(result.errors).toHaveLength(1)
     })
+
+    it('画像処理に失敗したファイルも進捗に数える', async () => {
+      const mockUpload = createMockImageUpload({ uploadResult: null })
+      const onProgress = mock()
+
+      const uploader = createBulkImageUploader(mockUpload, mock(), 'test')
+      await uploader([createMockFile('a.png'), createMockFile('b.png')], onProgress)
+
+      expect(onProgress.mock.calls).toEqual([
+        [1, 2],
+        [2, 2],
+      ])
+    })
   })
 
   describe('createBulkOutfitUploader', () => {
@@ -284,7 +297,7 @@ describe('imageBulkUpload', () => {
         id: `outfit-${outfitName}`,
       }))
 
-      const uploadImages = mock(async (_charId: string, _outfitId: string, files: File[], onProgress?: (current: number, total: number) => void) => {
+      const uploadImages = mock(async (_target: object, files: File[], onProgress?: (current: number, total: number) => void) => {
         for (let i = 0; i < files.length; i++) {
           onProgress?.(i + 1, files.length)
         }

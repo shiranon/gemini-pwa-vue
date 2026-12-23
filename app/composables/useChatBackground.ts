@@ -18,8 +18,13 @@ export const useChatBackground = () => {
   const chatStore = useChatStore()
   const settingsStore = useSettingsStore()
   const { isSending } = storeToRefs(useChatSenderStore())
-  const { backgroundStyle, setTemporaryBackground } = useTemporaryBackground()
-  const { extractDirectiveFromContent } = backgroundDirectiveExtractor({ maxDepth: 10, enableCaching: true })
+  const { currentBackgroundUrl, setTemporaryBackground } = useTemporaryBackground()
+  const { extractDirectiveFromContent } = backgroundDirectiveExtractor()
+
+  const backgroundStyle = computed(() => {
+    const url = currentBackgroundUrl.value
+    return url ? { backgroundImage: `url(${url})`, backgroundSize: 'cover', backgroundPosition: 'center', backgroundAttachment: 'fixed' } : undefined
+  })
 
   const overlayStyle = computed(() => {
     const { backgroundImageDataUrl, overlayColor, overlayOpacity } = settingsStore.settings
