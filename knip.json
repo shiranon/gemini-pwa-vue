@@ -1,0 +1,9 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["app/service-worker/sw.ts", "app/pwa-assets.config.ts", "tests/**/*.spec.ts"],
+  "project": ["app/**/*.{ts,vue,css}", "server/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts", "eslint-rules/**/*.mjs"],
+  "paths": { "~/*": ["./app/*"] },
+  "ignore": ["app/components/ui/**"],
+  "exclude": ["types"],
+  "ignoreDependencies": ["@nuxt/devtools", "lefthook", "vue-tsc", "workbox-window"]
+}

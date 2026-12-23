@@ -1,0 +1,885 @@
+{
+  "app/components/common/CharacterImageRenderer.vue": {
+    "vue/no-restricted-block": {
+      "count": 1
+    }
+  },
+  "app/components/common/MarkdownImage.vue": {
+    "vue/no-restricted-block": {
+      "count": 1
+    }
+  },
+  "app/components/common/MarkdownRenderer.vue": {
+    "vue/define-props-declaration": {
+      "count": 1
+    },
+    "vue/no-restricted-block": {
+      "count": 1
+    }
+  },
+  "app/components/molecules/DesktopNavigation.vue": {
+    "vue/prefer-separate-static-class": {
+      "count": 5
+    }
+  },
+  "app/components/molecules/FileUpload.vue": {
+    "vue/prefer-use-template-ref": {
+      "count": 1
+    }
+  },
+  "app/components/molecules/dialogs/ConfirmDialog.vue": {
+    "vue/prefer-true-attribute-shorthand": {
+      "count": 1
+    }
+  },
+  "app/components/molecules/dialogs/EditTitleDialog.vue": {
+    "vue/prefer-use-template-ref": {
+      "count": 1
+    }
+  },
+  "app/components/molecules/dialogs/ImportDialog.vue": {
+    "vue/prefer-use-template-ref": {
+      "count": 1
+    }
+  },
+  "app/components/molecules/layout/AppHeader.vue": {
+    "local/no-emit-relay": {
+      "count": 1
+    },
+    "local/no-prop-drilling": {
+      "count": 1
+    }
+  },
+  "app/components/molecules/page-chat/AvatarPreview.vue": {
+    "vue/no-restricted-block": {
+      "count": 1
+    }
+  },
+  "app/components/molecules/page-chat/FunctionCallDisplay.vue": {
+    "vue/no-setup-props-reactivity-loss": {
+      "count": 1
+    }
+  },
+  "app/components/molecules/page-chat/ImageModalContent.vue": {
+    "vue/prefer-use-template-ref": {
+      "count": 2
+    }
+  },
+  "app/components/molecules/page-chat/ImageModalFooter.vue": {
+    "vue/no-useless-v-bind": {
+      "count": 2
+    }
+  },
+  "app/components/molecules/page-chat/MessageBubble.vue": {
+    "vue/no-restricted-block": {
+      "count": 1
+    },
+    "vue/prefer-separate-static-class": {
+      "count": 1
+    },
+    "vue/prefer-true-attribute-shorthand": {
+      "count": 1
+    },
+    "vue/prefer-use-template-ref": {
+      "count": 1
+    }
+  },
+  "app/components/molecules/page-chat/MessageBubblePreview.vue": {
+    "vue/no-restricted-block": {
+      "count": 1
+    }
+  },
+  "app/components/molecules/page-chat/MessageWithAvatar.vue": {
+    "local/no-emit-relay": {
+      "count": 4
+    },
+    "local/no-prop-drilling": {
+      "count": 2
+    },
+    "vue/no-duplicate-attr-inheritance": {
+      "count": 1
+    },
+    "vue/no-restricted-block": {
+      "count": 1
+    }
+  },
+  "app/components/molecules/page-chat/QuickActionsModal.vue": {
+    "vue/no-unused-properties": {
+      "count": 1
+    }
+  },
+  "app/components/molecules/page-chat/QuickSettingButton.vue": {
+    "vue/html-button-has-type": {
+      "count": 1
+    }
+  },
+  "app/components/molecules/page-data/DropZone.vue": {
+    "vue/prefer-use-template-ref": {
+      "count": 1
+    }
+  },
+  "app/components/molecules/page-data/ExportCard.vue": {
+    "vue/max-props": {
+      "count": 1
+    }
+  },
+  "app/components/molecules/page-data/ImportOptions.vue": {
+    "vue/no-useless-v-bind": {
+      "count": 6
+    }
+  },
+  "app/components/molecules/page-history/HistoryItemActions.vue": {
+    "local/no-emit-relay": {
+      "count": 3
+    },
+    "local/no-prop-drilling": {
+      "count": 1
+    },
+    "vue/prefer-separate-static-class": {
+      "count": 1
+    }
+  },
+  "app/components/molecules/page-history/HistoryItemDropdown.vue": {
+    "vue/no-static-inline-styles": {
+      "count": 1
+    }
+  },
+  "app/components/molecules/page-setting/ProfileCard.vue": {
+    "vue/no-setup-props-reactivity-loss": {
+      "count": 1
+    }
+  },
+  "app/components/molecules/page-setting/SettingItem.vue": {
+    "vue/max-props": {
+      "count": 1
+    },
+    "vue/no-setup-props-reactivity-loss": {
+      "count": 1
+    },
+    "vue/prefer-separate-static-class": {
+      "count": 2
+    }
+  },
+  "app/components/molecules/page-setting/SettingSection.vue": {
+    "vue/no-setup-props-reactivity-loss": {
+      "count": 1
+    },
+    "vue/prefer-separate-static-class": {
+      "count": 1
+    }
+  },
+  "app/components/molecules/page-setting/SettingToggle.vue": {
+    "vue/no-unused-emit-declarations": {
+      "count": 1
+    }
+  },
+  "app/components/molecules/page-setting/SettingsHeader.vue": {
+    "local/no-emit-relay": {
+      "count": 1
+    },
+    "vue/no-useless-v-bind": {
+      "count": 1
+    }
+  },
+  "app/components/organisms/page-chat/ChatInterface.vue": {
+    "max-lines": {
+      "count": 1
+    },
+    "vue/max-lines-per-block": {
+      "count": 1
+    },
+    "vue/no-restricted-block": {
+      "count": 1
+    },
+    "vue/no-useless-v-bind": {
+      "count": 1
+    },
+    "vue/prefer-separate-static-class": {
+      "count": 1
+    },
+    "vue/prefer-use-template-ref": {
+      "count": 2
+    }
+  },
+  "app/components/organisms/page-chat/ImageModal.vue": {
+    "local/no-prop-drilling": {
+      "count": 1
+    },
+    "vue/no-restricted-block": {
+      "count": 1
+    },
+    "vue/no-setup-props-reactivity-loss": {
+      "count": 1
+    },
+    "vue/prefer-use-template-ref": {
+      "count": 2
+    }
+  },
+  "app/components/organisms/page-data/DangerSection.vue": {
+    "local/no-prop-drilling": {
+      "count": 1
+    }
+  },
+  "app/components/organisms/page-data/ExportSection.vue": {
+    "vue/prefer-true-attribute-shorthand": {
+      "count": 1
+    }
+  },
+  "app/components/organisms/page-data/ImageExportSection.vue": {
+    "vue/html-button-has-type": {
+      "count": 2
+    }
+  },
+  "app/components/organisms/page-data/ImportSection.vue": {
+    "local/no-emit-relay": {
+      "count": 1
+    },
+    "local/no-prop-drilling": {
+      "count": 1
+    }
+  },
+  "app/components/organisms/page-history/HistoryContent.vue": {
+    "local/no-emit-relay": {
+      "count": 1
+    },
+    "local/no-prop-drilling": {
+      "count": 1
+    }
+  },
+  "app/components/organisms/page-history/HistoryHeader.vue": {
+    "local/no-emit-relay": {
+      "count": 7
+    },
+    "local/no-prop-drilling": {
+      "count": 7
+    }
+  },
+  "app/components/organisms/page-history/HistoryItem.vue": {
+    "vue/prefer-separate-static-class": {
+      "count": 2
+    }
+  },
+  "app/components/organisms/page-history/HistoryList.vue": {
+    "local/no-emit-relay": {
+      "count": 6
+    },
+    "local/no-prop-drilling": {
+      "count": 1
+    },
+    "vue/no-restricted-block": {
+      "count": 1
+    }
+  },
+  "app/components/organisms/page-image/BackgroundCategoryCreateModal.vue": {
+    "vue/no-setup-props-reactivity-loss": {
+      "count": 1
+    }
+  },
+  "app/components/organisms/page-image/BackgroundImageListModal.vue": {
+    "vue/no-unused-emit-declarations": {
+      "count": 1
+    }
+  },
+  "app/components/organisms/page-image/BackgroundImageUploadModal.vue": {
+    "vue/prefer-use-template-ref": {
+      "count": 1
+    }
+  },
+  "app/components/organisms/page-image/CharacterCreateModal.vue": {
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    },
+    "vue/no-setup-props-reactivity-loss": {
+      "count": 1
+    }
+  },
+  "app/components/organisms/page-image/ExpressionUploadModal.vue": {
+    "vue/prefer-use-template-ref": {
+      "count": 2
+    }
+  },
+  "app/components/organisms/page-image/OutfitListModal.vue": {
+    "max-lines": {
+      "count": 1
+    },
+    "vue/html-button-has-type": {
+      "count": 2
+    },
+    "vue/max-lines-per-block": {
+      "count": 1
+    },
+    "vue/no-unused-emit-declarations": {
+      "count": 2
+    }
+  },
+  "app/components/organisms/page-setting/ApiSettingsSection.vue": {
+    "vue/prefer-true-attribute-shorthand": {
+      "count": 3
+    }
+  },
+  "app/components/organisms/page-setting/BackgroundImageSettingsSection.vue": {
+    "vue/no-static-inline-styles": {
+      "count": 6
+    },
+    "vue/prefer-use-template-ref": {
+      "count": 1
+    }
+  },
+  "app/components/organisms/page-setting/DummyPromptSettingsSection.vue": {
+    "vue/no-unused-emit-declarations": {
+      "count": 1
+    },
+    "vue/no-unused-properties": {
+      "count": 1
+    }
+  },
+  "app/components/organisms/page-setting/FeatureSettingsSection.vue": {
+    "local/no-prop-drilling": {
+      "count": 2
+    },
+    "vue/no-unused-emit-declarations": {
+      "count": 1
+    },
+    "vue/no-unused-properties": {
+      "count": 1
+    }
+  },
+  "app/components/organisms/page-setting/FunctionCallingSettingsSection.vue": {
+    "vue/no-unused-emit-declarations": {
+      "count": 1
+    }
+  },
+  "app/components/organisms/page-setting/NotificationSoundSection.vue": {
+    "vue/prefer-use-template-ref": {
+      "count": 1
+    }
+  },
+  "app/components/organisms/page-setting/ProfileSettingSection.vue": {
+    "vue/no-setup-props-reactivity-loss": {
+      "count": 1
+    }
+  },
+  "app/components/organisms/page-setting/ThemeSettingsSection.vue": {
+    "vue/prefer-separate-static-class": {
+      "count": 1
+    }
+  },
+  "app/components/organisms/page-setting/UiSettingsSection.vue": {
+    "vue/max-lines-per-block": {
+      "count": 1
+    },
+    "vue/prefer-separate-static-class": {
+      "count": 1
+    },
+    "vue/prefer-use-template-ref": {
+      "count": 1
+    }
+  },
+  "app/composables/useBackgroundImages.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "app/composables/useCharacterImages.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "app/composables/useClaudeApi.ts": {
+    "complexity": {
+      "count": 3
+    },
+    "max-depth": {
+      "count": 7
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 5
+    }
+  },
+  "app/composables/useDatabase.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "app/composables/useFolderUpload.ts": {
+    "max-depth": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 2
+    }
+  },
+  "app/composables/useFunctionCalling.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "app/composables/useGeminiApi.ts": {
+    "complexity": {
+      "count": 3
+    },
+    "import/no-cycle": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 9
+    },
+    "max-lines-per-function": {
+      "count": 2
+    },
+    "max-params": {
+      "count": 1
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 4
+    }
+  },
+  "app/composables/useHistoryManagement.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "app/composables/useImageExport.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  },
+  "app/composables/useImageOptimization.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "app/composables/useOllamaApi.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "max-depth": {
+      "count": 4
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 3
+    }
+  },
+  "app/composables/useOpenAiAgentsApi.ts": {
+    "complexity": {
+      "count": 3
+    },
+    "max-depth": {
+      "count": 5
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "max-params": {
+      "count": 1
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 5
+    }
+  },
+  "app/composables/useProfileSettings.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "app/composables/useQuickActions.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  },
+  "app/composables/useSettings.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "app/function-calling/defaults.ts": {
+    "import/no-cycle": {
+      "count": 1
+    }
+  },
+  "app/function-calling/functions/manageBackground.ts": {
+    "import/no-cycle": {
+      "count": 1
+    }
+  },
+  "app/function-calling/functions/manageFlags.ts": {
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  },
+  "app/function-calling/functions/managePersistentMemory.ts": {
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  },
+  "app/function-calling/functions/manageRelationship.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 1
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  },
+  "app/function-calling/functions/manageStyleProfile.ts": {
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  },
+  "app/function-calling/registry.ts": {
+    "import/no-cycle": {
+      "count": 1
+    }
+  },
+  "app/lib/apiStoreCommon.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "import/no-restricted-paths": {
+      "count": 1
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  },
+  "app/lib/backgroundDirectiveExtractor.ts": {
+    "max-depth": {
+      "count": 1
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  },
+  "app/lib/backup.ts": {
+    "import/no-restricted-paths": {
+      "count": 2
+    },
+    "max-params": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 2
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  },
+  "app/lib/comparison.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  },
+  "app/lib/database.ts": {
+    "import/no-cycle": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "max-params": {
+      "count": 2
+    }
+  },
+  "app/lib/imageBulkUpload.ts": {
+    "import/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "app/lib/markdown.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 3
+    }
+  },
+  "app/lib/proofreader.ts": {
+    "complexity": {
+      "count": 1
+    },
+    "import/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "app/lib/settingsPartition.ts": {
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  },
+  "app/lib/summary.ts": {
+    "import/no-cycle": {
+      "count": 1
+    },
+    "import/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "app/lib/translator.ts": {
+    "import/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "app/pages/history.vue": {
+    "vue/prefer-true-attribute-shorthand": {
+      "count": 2
+    },
+    "vue/prefer-v-model": {
+      "count": 4
+    }
+  },
+  "app/pages/index.vue": {
+    "vue/no-restricted-block": {
+      "count": 1
+    }
+  },
+  "app/pages/settings.vue": {
+    "vue/no-restricted-syntax": {
+      "count": 6
+    }
+  },
+  "app/stores/chat.ts": {
+    "import/no-cycle": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 2
+    }
+  },
+  "app/stores/claude.ts": {
+    "complexity": {
+      "count": 3
+    },
+    "max-depth": {
+      "count": 5
+    },
+    "max-lines-per-function": {
+      "count": 2
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 3
+    }
+  },
+  "app/stores/gemini.ts": {
+    "complexity": {
+      "count": 3
+    },
+    "max-depth": {
+      "count": 4
+    },
+    "max-lines-per-function": {
+      "count": 2
+    },
+    "max-params": {
+      "count": 2
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 3
+    }
+  },
+  "app/stores/ollama.ts": {
+    "complexity": {
+      "count": 2
+    },
+    "max-depth": {
+      "count": 3
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 2
+    }
+  },
+  "app/stores/openai.ts": {
+    "complexity": {
+      "count": 4
+    },
+    "max-depth": {
+      "count": 4
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 2
+    },
+    "max-params": {
+      "count": 2
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 4
+    }
+  },
+  "app/stores/settings.ts": {
+    "max-depth": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "app/stores/settingsProfiles.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "app/types/settings.ts": {
+    "import/no-cycle": {
+      "count": 1
+    },
+    "import/no-restricted-paths": {
+      "count": 1
+    }
+  },
+  "tests/components/AppHeader.spec.ts": {
+    "local/test-imports-source": {
+      "count": 1
+    }
+  },
+  "tests/components/BackgroundCategoryCard.spec.ts": {
+    "local/test-imports-source": {
+      "count": 1
+    }
+  },
+  "tests/components/BackgroundImageListModal.spec.ts": {
+    "local/test-imports-source": {
+      "count": 1
+    }
+  },
+  "tests/components/CharacterCard.spec.ts": {
+    "local/test-imports-source": {
+      "count": 1
+    }
+  },
+  "tests/components/CharacterImageRenderer.spec.ts": {
+    "local/test-imports-source": {
+      "count": 1
+    }
+  },
+  "tests/components/ExpressionUploadModal.spec.ts": {
+    "local/test-imports-source": {
+      "count": 1
+    }
+  },
+  "tests/components/MarkdownImage.spec.ts": {
+    "local/test-imports-source": {
+      "count": 1
+    }
+  },
+  "tests/components/MarkdownRenderer.spec.ts": {
+    "local/test-imports-source": {
+      "count": 1
+    }
+  },
+  "tests/components/NotificationSoundSection.spec.ts": {
+    "local/test-imports-source": {
+      "count": 1
+    }
+  },
+  "tests/components/OutfitListModal.spec.ts": {
+    "local/test-imports-source": {
+      "count": 1
+    }
+  },
+  "tests/components/QuickActionButton.spec.ts": {
+    "local/test-imports-source": {
+      "count": 3
+    }
+  },
+  "tests/components/QuickActionsModal.spec.ts": {
+    "local/test-imports-source": {
+      "count": 1
+    }
+  },
+  "tests/components/QuickSettingButton.spec.ts": {
+    "local/test-imports-source": {
+      "count": 1
+    }
+  },
+  "tests/composables/useBackgroundImages.spec.ts": {
+    "local/test-imports-source": {
+      "count": 1
+    }
+  },
+  "tests/composables/useNotificationSound.spec.ts": {
+    "local/test-imports-source": {
+      "count": 1
+    }
+  },
+  "tests/composables/useTemporaryBackground.spec.ts": {
+    "local/test-imports-source": {
+      "count": 1
+    }
+  },
+  "tests/image-functionality.spec.ts": {
+    "local/test-imports-source": {
+      "count": 1
+    }
+  },
+  "tests/lib/backgroundManager.spec.ts": {
+    "local/test-imports-source": {
+      "count": 1
+    }
+  },
+  "tests/lib/database-character-images.spec.ts": {
+    "local/test-imports-source": {
+      "count": 1
+    }
+  },
+  "tests/lib/security-validation.spec.ts": {
+    "local/test-imports-source": {
+      "count": 1
+    }
+  },
+  "tests/plugins/prism.spec.ts": {
+    "local/test-imports-source": {
+      "count": 1
+    }
+  },
+  "tests/simple-image-test.spec.ts": {
+    "local/test-imports-source": {
+      "count": 1
+    }
+  }
+}

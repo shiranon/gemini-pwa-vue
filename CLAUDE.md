@@ -69,6 +69,7 @@ Supports **Gemini AI**, **OpenAI**, and **Claude** APIs with streaming, function
 After code changes, always run:
 ```bash
 bun lint          # Auto-fix linting issues (includes Prettier formatting)
+bun run quality   # Detect new unused code (knip) and duplication (jscpd)
 bun typecheck     # Verify TypeScript types
 bun run build     # Confirm production build
 ```
@@ -76,6 +77,20 @@ bun run build     # Confirm production build
 **IMPORTANT: DO NOT run `bun test` during normal development. Tests should only be run manually by the user when needed.**
 
 Note: Pre-commit hooks (via Lefthook) automatically run `bun lint`, `bun typecheck`, and `bun test` in parallel on staged files.
+
+### Code quality ratchet
+Existing violations are recorded as baselines; only **new** violations fail.
+
+| Tool | Detects | Baseline |
+| --- | --- | --- |
+| ESLint | complexity, file/function size, import cycles, layer violations, Vue style | `eslint-suppressions.json` |
+| `eslint-rules/` (custom) | prop drilling, event relays, tests that never import app code | `eslint-suppressions.json` |
+| knip | unused files / exports / dependencies | `quality/unused-baseline.json` |
+| jscpd | duplicated and structurally similar code | `quality/jscpd-baseline.json` |
+
+- After fixing existing violations, run `bun run quality:update` and commit the smaller baselines.
+- Do NOT grow a baseline (`--suppress-all`, `quality:update` with new violations) to make a check pass. Fix the code instead.
+- Allowed dependency direction: `pages/components → stores/composables → lib → types`.
 
 ## Component Migration Pattern
 When replacing components with shadcn-vue:

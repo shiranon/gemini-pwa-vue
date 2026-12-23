@@ -3,6 +3,8 @@ pre-commit:
   jobs:
     - run: bun lint
       glob: "*.{vue,ts}"
+    - run: bun run quality
+      glob: "*.{vue,ts}"
     - run: bun typecheck
       glob: "*.{vue,ts}"
     - run: bun run test

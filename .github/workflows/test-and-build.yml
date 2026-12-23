@@ -36,6 +36,9 @@ jobs:
       - name: Run linting
         run: bun run lint
 
+      - name: Check unused code and duplication
+        run: bun run quality
+
       - name: Run type checking
         run: bun run typecheck
 
