@@ -1,49 +1,27 @@
 <template>
   <div class="flex items-center pt-2">
-    <div class="flex">
-      <Button
-        :variant="showArchived === false ? 'default' : 'outline'"
-        size="sm"
-        class="rounded-r-none border-r-0"
-        @click="handleFilterChange(false)"
-      >
-        アクティブ
-      </Button>
-      <Button
-        :variant="showArchived === true ? 'default' : 'outline'"
-        size="sm"
-        class="rounded-none border-r-0"
-        @click="handleFilterChange(true)"
-      >
-        アーカイブ
-      </Button>
-      <Button
-        :variant="showArchived === null ? 'default' : 'outline'"
-        size="sm"
-        class="rounded-l-none"
-        @click="handleFilterChange(null)"
-      >
-        全て
-      </Button>
-    </div>
+    <Button
+      v-for="option in FILTERS"
+      :key="option.label"
+      :variant="showArchived === option.value ? 'default' : 'outline'"
+      size="sm"
+      class="rounded-none border-r-0 first:rounded-l-md last:rounded-r-md last:border-r"
+      @click="showArchived = option.value"
+    >
+      {{ option.label }}
+    </Button>
   </div>
 </template>
 
 <script setup lang="ts">
 import { Button } from '~/components/ui/button'
-export interface HistoryFiltersProps {
-  showArchived?: boolean | null
-}
+import { useHistory } from '~/composables/useHistoryManagement'
 
-withDefaults(defineProps<HistoryFiltersProps>(), {
-  showArchived: false,
-})
+const FILTERS = [
+  { label: 'アクティブ', value: false },
+  { label: 'アーカイブ', value: true },
+  { label: '全て', value: null },
+]
 
-const emit = defineEmits<{
-  'update:showArchived': [value: boolean | null]
-}>()
-
-const handleFilterChange = (value: boolean | null) => {
-  emit('update:showArchived', value)
-}
+const { showArchived } = useHistory()
 </script>

@@ -6,38 +6,16 @@
     </div>
 
     <div class="space-y-4">
-      <ImportOptions
-        :options="importOptions"
-        @update-options="updateOptions"
-      />
-
-      <DropZone @file-selected="$emit('file-selected', $event)" />
+      <ImportOptions />
+      <DropZone @file-selected="importFile" />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import ImportOptions from '~/components/molecules/page-data/ImportOptions.vue'
 import DropZone from '~/components/molecules/page-data/DropZone.vue'
+import ImportOptions from '~/components/molecules/page-data/ImportOptions.vue'
+import { useDataPage } from '~/composables/useDataManagement'
 
-interface ImportOptions {
-  importChats: boolean
-  importSettings: boolean
-  replaceExisting: boolean
-}
-
-interface Props {
-  importOptions: ImportOptions
-}
-
-defineProps<Props>()
-
-const emit = defineEmits<{
-  'file-selected': [file: File]
-  'update-options': [key: keyof ImportOptions, value: boolean]
-}>()
-
-function updateOptions(key: keyof ImportOptions, value: boolean) {
-  emit('update-options', key, value)
-}
+const { importFile } = useDataPage()
 </script>

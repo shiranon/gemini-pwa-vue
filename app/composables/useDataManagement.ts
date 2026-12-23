@@ -1,190 +1,140 @@
-import { computed, ref } from 'vue'
-import { useDatabase } from '~/composables/useDatabase'
-import { downloadBackup, importFullData, loadBackupFromFile, type ImportResult } from '~/lib/backup'
+import { inject, provide, reactive, ref, shallowRef, type InjectionKey } from 'vue'
+import { useDialogs } from '~/composables/useDialogs'
+import { useOpenChat } from '~/composables/useOpenChat'
+import { buildBackup, importBackupChats, readBackupFile, type Backup, type ImportOptions, type ImportResult } from '~/lib/backup'
+import { clearAllChats, clearAllData, getChatDataSize, getChatStats, listChats } from '~/lib/db/chats'
+import { getErrorMessage } from '~/lib/errorMessage'
 import { downloadJson } from '~/lib/file'
+import { formatFileSize } from '~/lib/format'
 import { buildChatsExportData } from '~/lib/history'
 import { logger } from '~/lib/logger'
+import { useSettingsStore } from '~/stores/settings'
+import type { DatabaseStats } from '~/types/database'
 
-// ダイアログ関数の型定義
-interface DialogFunctions {
-  showAlert: (message: string, title?: string) => void
-  showConfirm: (message: string, title?: string) => Promise<boolean>
+const MAX_CHATS = 10000
+
+const today = () => new Date().toISOString().slice(0, 10)
+
+/** バックアップの内容を、今のデータに取り込む */
+const useBackupImport = () => {
+  const settingsStore = useSettingsStore()
+  const { discardOpenChat } = useOpenChat()
+
+  const importSettings = async (settings: NonNullable<Backup['settings']>, result: ImportResult) => {
+    try {
+      settingsStore.importSettings(settings)
+      await settingsStore.saveSettings()
+      result.imported.settings = true
+    } catch (error) {
+      result.errors.push(`設定のインポートに失敗しました: ${getErrorMessage(error)}`)
+    }
+  }
+
+  return async ({ chats, settings, warnings }: Backup, options: ImportOptions): Promise<ImportResult> => {
+    const result: ImportResult = { success: true, imported: { chats: 0, settings: false }, errors: [], warnings: [...warnings] }
+    if (options.importChats) await importBackupChats(chats, options.replaceExisting, result)
+    if (options.replaceExisting && result.imported.chats > 0) discardOpenChat()
+    if (options.importSettings && settings) await importSettings(settings, result)
+    return result
+  }
 }
 
-/**
- * データ管理ページ用のコンポーザブル
- * エクスポート・インポート・削除機能の状態管理とロジックを提供
- */
-export function useDataManagement(dialogs: DialogFunctions) {
-  const database = useDatabase()
+/** データ管理ページの状態と操作 */
+export const useDataManagement = () => {
+  const settingsStore = useSettingsStore()
+  const { discardOpenChat } = useOpenChat()
+  const importBackup = useBackupImport()
+  const dialogs = useDialogs()
 
   const loading = ref(false)
-
-  const stats = ref(database.stats.value)
-
-  const importResult = ref<ImportResult | null>(null)
-
-  const importOptions = ref({
-    importChats: true,
-    importSettings: true,
-    replaceExisting: false,
-  })
-
-  const databaseSize = computed(() => database.formatDatabaseSize.value)
-
-  const exportFullBackup = async () => {
-    try {
-      loading.value = true
-      await downloadBackup()
-      dialogs.showAlert('完全バックアップをダウンロードしました')
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err)
-      dialogs.showAlert(`バックアップの作成に失敗しました: ${message}`)
-      logger.error('バックアップの書き出しエラー:', { component: 'useDataManagement' }, err)
-    } finally {
-      loading.value = false
-    }
-  }
-
-  const exportChatsOnly = async () => {
-    try {
-      loading.value = true
-      const chats = await database.getChats({ limit: 10000 })
-
-      const exportData = buildChatsExportData(chats)
-
-      downloadJson(exportData, `gemini-chats-${new Date().toISOString().slice(0, 10)}.json`)
-
-      dialogs.showAlert('チャットデータをダウンロードしました')
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
-      dialogs.showAlert(`チャットデータのエクスポートに失敗しました: ${message}`)
-      logger.error('チャット書き出しエラー:', { component: 'useDataManagement' }, error)
-    } finally {
-      loading.value = false
-    }
-  }
-
-  const processFile = async (file: File) => {
-    try {
-      loading.value = true
-      importResult.value = null
-
-      if (!file.name.endsWith('.json')) {
-        dialogs.showAlert('JSONファイルのみ対応しています')
-        return
-      }
-
-      const backupData = await loadBackupFromFile(file)
-      const result = await importFullData(backupData, importOptions.value)
-
-      importResult.value = result
-
-      if (result.success) {
-        await refreshStats()
-        dialogs.showAlert('データのインポートが完了しました')
-      }
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
-      dialogs.showAlert(`ファイルの処理に失敗しました: ${message}`)
-      logger.error('ファイル処理エラー:', { component: 'useDataManagement' }, error)
-    } finally {
-      loading.value = false
-    }
-  }
-
-  const updateImportOptions = (key: keyof typeof importOptions.value, value: boolean) => {
-    importOptions.value[key] = value
-  }
-
-  const clearImportResult = () => {
-    importResult.value = null
-  }
-
-  const confirmClearChats = async () => {
-    const confirmed = await dialogs.showConfirm('すべてのチャットデータを削除しますか？', 'この操作は取り消すことができません。チャット履歴とメッセージがすべて失われます。')
-
-    if (confirmed) {
-      try {
-        loading.value = true
-        const success = await database.clearAllChats()
-
-        if (success) {
-          await refreshStats()
-          dialogs.showAlert('すべてのチャットデータを削除しました')
-        } else {
-          dialogs.showAlert('チャットデータの削除に失敗しました')
-        }
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error)
-        dialogs.showAlert(`削除中にエラーが発生しました: ${message}`)
-        logger.error('チャット削除エラー:', { component: 'useDataManagement' }, error)
-      } finally {
-        loading.value = false
-      }
-    }
-  }
-
-  const confirmClearAllData = async () => {
-    const confirmed = await dialogs.showConfirm(
-      'すべてのデータを削除しますか？',
-      '警告: この操作により、チャット履歴、設定、その他すべてのデータが完全に失われます。この操作は取り消すことができません。'
-    )
-
-    if (confirmed) {
-      const doubleConfirm = await dialogs.showConfirm('本当にすべてのデータを削除しますか？', '最終確認: すべてのデータが完全に削除されます。')
-
-      if (doubleConfirm) {
-        try {
-          loading.value = true
-          const success = await database.clearAllData()
-
-          if (success) {
-            await refreshStats()
-            dialogs.showAlert('すべてのデータを削除しました')
-            // ページをリロードして初期状態に戻す
-            window.location.reload()
-          } else {
-            dialogs.showAlert('データの削除に失敗しました')
-          }
-        } catch (error) {
-          const message = error instanceof Error ? error.message : String(error)
-          dialogs.showAlert(`削除中にエラーが発生しました: ${message}`)
-          logger.error('全データ削除エラー:', { component: 'useDataManagement' }, error)
-        } finally {
-          loading.value = false
-        }
-      }
-    }
-  }
+  const stats = shallowRef<DatabaseStats | null>(null)
+  const databaseSize = ref('')
+  const importResult = shallowRef<ImportResult | null>(null)
+  const importOptions = reactive<ImportOptions>({ importChats: true, importSettings: true, replaceExisting: false })
 
   const refreshStats = async () => {
-    await database.refreshStats()
-    stats.value = database.stats.value
+    const [newStats, size] = await Promise.all([getChatStats(), getChatDataSize()])
+    stats.value = newStats
+    databaseSize.value = formatFileSize(size)
   }
 
-  const initialize = async () => {
-    await refreshStats()
+  const run = async (failureMessage: string, action: () => Promise<void>) => {
+    loading.value = true
+    try {
+      await action()
+    } catch (error) {
+      logger.error(failureMessage, { component: 'useDataManagement' }, error)
+      dialogs.showAlert(`${failureMessage}: ${getErrorMessage(error)}`)
+    } finally {
+      loading.value = false
+    }
   }
 
-  return {
-    loading,
-    stats,
-    importResult,
-    importOptions,
-    databaseSize,
+  const initialize = () => run('統計情報の取得に失敗しました', refreshStats)
 
-    exportFullBackup,
-    exportChatsOnly,
+  const exportFullBackup = () =>
+    run('バックアップの作成に失敗しました', async () => {
+      const chats = await listChats({ limit: MAX_CHATS })
+      downloadJson(buildBackup(chats, settingsStore.exportSettings(), await getChatStats()), `gemini-pwa-backup-${today()}.json`)
+      dialogs.showAlert('完全バックアップをダウンロードしました')
+    })
 
-    processFile,
-    updateImportOptions,
-    clearImportResult,
+  const exportChatsOnly = () =>
+    run('チャットデータのエクスポートに失敗しました', async () => {
+      downloadJson(buildChatsExportData(await listChats({ limit: MAX_CHATS })), `gemini-chats-${today()}.json`)
+      dialogs.showAlert('チャットデータをダウンロードしました')
+    })
 
-    confirmClearChats,
-    confirmClearAllData,
-
-    refreshStats,
-    initialize,
+  const importFile = async (file: File) => {
+    importResult.value = null
+    if (!file.name.endsWith('.json')) {
+      dialogs.showAlert('JSONファイルのみ対応しています')
+      return
+    }
+    await run('ファイルの処理に失敗しました', async () => {
+      importResult.value = await importBackup(await readBackupFile(file), importOptions)
+      await refreshStats()
+      if (importResult.value.success) dialogs.showAlert('データのインポートが完了しました')
+    })
   }
+
+  const clearChats = async () => {
+    const title = 'この操作は取り消すことができません。チャット履歴とメッセージがすべて失われます。'
+    if (!(await dialogs.showConfirm({ title, message: 'すべてのチャットデータを削除しますか？' }))) return
+    await run('チャットデータの削除に失敗しました', async () => {
+      await clearAllChats()
+      discardOpenChat()
+      await refreshStats()
+      dialogs.showAlert('すべてのチャットデータを削除しました')
+    })
+  }
+
+  const clearEverything = async () => {
+    const title = '警告: この操作により、チャット履歴、設定、その他すべてのデータが完全に失われます。この操作は取り消すことができません。'
+    if (!(await dialogs.showConfirm({ title, message: 'すべてのデータを削除しますか？' }))) return
+    if (!(await dialogs.showConfirm({ title: '最終確認: すべてのデータが完全に削除されます。', message: '本当にすべてのデータを削除しますか？' }))) return
+    await run('データの削除に失敗しました', async () => {
+      await clearAllData()
+      // 画面を読み込み直し、メモリに残っている設定とチャットも初期状態に戻す
+      window.location.reload()
+    })
+  }
+
+  return { dialogs, loading, stats, databaseSize, importResult, importOptions, initialize, exportFullBackup, exportChatsOnly, importFile, clearChats, clearEverything }
+}
+
+const dataManagementKey: InjectionKey<ReturnType<typeof useDataManagement>> = Symbol('data-management')
+
+/** データ管理ページで呼び、状態をページ内の部品と共有する */
+export const provideDataPage = () => {
+  const dataPage = useDataManagement()
+  provide(dataManagementKey, dataPage)
+  return dataPage
+}
+
+/** データ管理ページの部品で使う */
+export const useDataPage = () => {
+  const dataPage = inject(dataManagementKey)
+  if (!dataPage) throw new Error('useDataPage はデータ管理ページの中で使ってください')
+  return dataPage
 }

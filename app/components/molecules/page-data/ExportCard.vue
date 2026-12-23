@@ -2,10 +2,7 @@
   <Card>
     <CardHeader>
       <div class="flex items-center gap-3">
-        <div
-          class="flex h-10 w-10 items-center justify-center rounded-lg"
-          :class="iconBgClass"
-        >
+        <div class="bg-primary/10 text-primary flex h-10 w-10 items-center justify-center rounded-lg">
           <component
             :is="icon"
             class="h-6 w-6"
@@ -19,64 +16,18 @@
     </CardHeader>
 
     <CardContent class="space-y-4">
-      <StatsList
-        v-if="showStats && stats && databaseSize"
-        :stats="stats"
-        :database-size="databaseSize"
-      />
-
-      <p
-        v-if="description"
-        class="text-muted-foreground mb-4 text-sm"
-      >
-        {{ description }}
-      </p>
-
-      <Button
-        :disabled="disabled"
-        variant="default"
-        class="w-full"
-        :class="buttonClass"
-        @click="$emit('export')"
-      >
-        <component
-          :is="buttonIcon"
-          class="mr-2 h-4 w-4"
-        />
-        {{ buttonText }}
-      </Button>
+      <slot />
     </CardContent>
   </Card>
 </template>
 
 <script setup lang="ts">
 import type { Component } from 'vue'
-import { Button } from '~/components/ui/button'
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '~/components/ui/card'
-import StatsList from './StatsList.vue'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card'
 
-interface DatabaseStats {
-  totalChats: number
-  totalMessages: number
-}
-
-interface Props {
+defineProps<{
   title: string
   subtitle: string
   icon: Component
-  iconBgClass: string
-  showStats?: boolean
-  stats?: DatabaseStats | null
-  databaseSize?: string
-  description?: string
-  buttonText: string
-  buttonIcon: Component
-  buttonClass: string
-  disabled: boolean
-}
-
-defineProps<Props>()
-defineEmits<{
-  export: []
 }>()
 </script>

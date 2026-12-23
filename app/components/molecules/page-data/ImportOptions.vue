@@ -5,83 +5,51 @@
       <CardDescription class="text-xs"> インポートするデータを選択してください </CardDescription>
     </CardHeader>
 
-    <CardContent class="space-y-4">
-      <div class="space-y-3">
-        <Label class="text-sm font-medium">インポートするデータ</Label>
-        <div class="space-y-2">
+    <CardContent class="space-y-3">
+      <Label class="text-sm font-medium">インポートするデータ</Label>
+      <div class="space-y-2">
+        <template
+          v-for="option in OPTIONS"
+          :key="option.key"
+        >
+          <Separator v-if="option.isDangerous" />
           <div class="flex items-center space-x-2">
             <Checkbox
-              :id="'import-chats'"
-              :checked="options.importChats"
-              @update:checked="(checked: boolean | 'indeterminate') => updateOptions('importChats', checked)"
+              :id="option.id"
+              :model-value="importOptions[option.key]"
+              @update:model-value="(checked) => setOption(option.key, checked === true)"
             />
             <Label
-              :for="'import-chats'"
+              :for="option.id"
               class="cursor-pointer text-sm font-normal"
+              :class="option.isDangerous && 'text-destructive'"
             >
-              チャットデータをインポート
+              {{ option.label }}
             </Label>
           </div>
-
-          <div class="flex items-center space-x-2">
-            <Checkbox
-              :id="'import-settings'"
-              :checked="options.importSettings"
-              @update:checked="(checked: boolean | 'indeterminate') => updateOptions('importSettings', checked)"
-            />
-            <Label
-              :for="'import-settings'"
-              class="cursor-pointer text-sm font-normal"
-            >
-              設定をインポート
-            </Label>
-          </div>
-
-          <Separator />
-
-          <div class="flex items-center space-x-2">
-            <Checkbox
-              :id="'replace-existing'"
-              :checked="options.replaceExisting"
-              @update:checked="(checked: boolean | 'indeterminate') => updateOptions('replaceExisting', checked)"
-            />
-            <Label
-              :for="'replace-existing'"
-              class="text-destructive cursor-pointer text-sm font-normal"
-            >
-              既存データを置換（注意）
-            </Label>
-          </div>
-        </div>
+        </template>
       </div>
     </CardContent>
   </Card>
 </template>
 
 <script setup lang="ts">
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '~/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card'
 import { Checkbox } from '~/components/ui/checkbox'
 import { Label } from '~/components/ui/label'
 import { Separator } from '~/components/ui/separator'
+import { useDataPage } from '~/composables/useDataManagement'
+import type { ImportOptions } from '~/lib/backup'
 
-interface ImportOptions {
-  importChats: boolean
-  importSettings: boolean
-  replaceExisting: boolean
-}
+const OPTIONS: { key: keyof ImportOptions; id: string; label: string; isDangerous?: boolean }[] = [
+  { key: 'importChats', id: 'import-chats', label: 'チャットデータをインポート' },
+  { key: 'importSettings', id: 'import-settings', label: '設定をインポート' },
+  { key: 'replaceExisting', id: 'replace-existing', label: '既存データを置換（注意）', isDangerous: true },
+]
 
-interface Props {
-  options: ImportOptions
-}
+const { importOptions } = useDataPage()
 
-defineProps<Props>()
-
-const emit = defineEmits<{
-  'update-options': [key: keyof ImportOptions, value: boolean]
-}>()
-
-function updateOptions(key: keyof ImportOptions, value: boolean | 'indeterminate') {
-  const booleanValue = value === true
-  emit('update-options', key, booleanValue)
+const setOption = (key: keyof ImportOptions, isEnabled: boolean) => {
+  importOptions[key] = isEnabled
 }
 </script>

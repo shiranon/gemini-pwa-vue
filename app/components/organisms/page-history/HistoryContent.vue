@@ -15,94 +15,51 @@
       v-else-if="error"
       class="py-12 text-center"
     >
-      <div class="text-destructive mb-4">
-        <Icon
-          icon="material-symbols:warning"
-          class="mx-auto h-16 w-16"
-        />
-      </div>
+      <Icon
+        icon="material-symbols:warning"
+        class="text-destructive mx-auto mb-4 h-16 w-16"
+      />
       <p class="text-muted-foreground mb-4">{{ error }}</p>
-      <Button
-        variant="default"
-        @click="$emit('refresh')"
-      >
-        再読み込み
-      </Button>
+      <Button @click="loadChats">再読み込み</Button>
     </div>
 
     <div
-      v-else-if="isEmpty"
+      v-else-if="visibleChats.length === 0"
       class="py-12 text-center"
     >
-      <div class="text-muted-foreground mb-4">
-        <Icon
-          icon="material-symbols:chat-bubble-outline"
-          class="mx-auto h-16 w-16"
-        />
-      </div>
-      <p class="text-muted-foreground mb-4">
-        {{ emptyMessage }}
-      </p>
-      <Button
-        variant="default"
-        @click="$emit('create-new-chat')"
-      >
-        {{ emptyActionText }}
-      </Button>
+      <Icon
+        icon="material-symbols:chat-bubble-outline"
+        class="text-muted-foreground mx-auto mb-4 h-16 w-16"
+      />
+      <p class="text-muted-foreground mb-4">{{ searchQuery ? '検索結果が見つかりませんでした' : 'チャット履歴がありません' }}</p>
+      <Button @click="createNewChat">{{ searchQuery ? '新規チャットを作成' : '最初のチャットを作成' }}</Button>
     </div>
 
-    <div v-else>
-      <slot />
+    <template v-else>
+      <div class="bg-background grid grid-cols-1 gap-4 sm:gap-3 lg:grid-cols-2">
+        <div
+          v-for="chat in visibleChats"
+          :key="chat.id"
+          class="animate-in fade-in slide-in-from-bottom-5 duration-300 ease-out nth-[2n]:delay-100 nth-[3n]:delay-200"
+        >
+          <HistoryItem :chat="chat" />
+        </div>
+      </div>
 
-      <div
+      <PaginationControls
         v-if="totalPages > 1"
         class="mt-8"
-      >
-        <PaginationControls
-          :current-page="currentPage"
-          :total-pages="totalPages"
-          @update:current-page="$emit('update:currentPage', $event)"
-        />
-      </div>
-    </div>
+      />
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
 import { Icon } from '@iconify/vue'
-import { Button } from '~/components/ui/button'
 import PaginationControls from '~/components/molecules/page-history/PaginationControls.vue'
+import HistoryItem from '~/components/organisms/page-history/HistoryItem.vue'
+import { Button } from '~/components/ui/button'
+import { useHistory } from '~/composables/useHistoryManagement'
 
-export interface HistoryContentProps {
-  loading?: boolean
-  error?: string | null
-  isEmpty?: boolean
-  searchQuery?: string
-  currentPage?: number
-  totalPages?: number
-}
-
-const props = withDefaults(defineProps<HistoryContentProps>(), {
-  loading: false,
-  error: null,
-  isEmpty: false,
-  searchQuery: '',
-  currentPage: 1,
-  totalPages: 1,
-})
-
-defineEmits<{
-  refresh: []
-  'create-new-chat': []
-  'update:currentPage': [page: number]
-}>()
-
-const emptyMessage = computed(() => {
-  return props.searchQuery ? '検索結果が見つかりませんでした' : 'チャット履歴がありません'
-})
-
-const emptyActionText = computed(() => {
-  return props.searchQuery ? '新規チャットを作成' : '最初のチャットを作成'
-})
+const { loading, error, visibleChats, searchQuery, totalPages, loadChats, createNewChat } = useHistory()
 </script>

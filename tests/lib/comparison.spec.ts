@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { deepEqual, deepEqualExcluding, deepEqualKeys } from '~/lib/comparison'
+import { deepEqual } from '~/lib/comparison'
 
 describe('comparison utilities', () => {
   describe('deepEqual', () => {
@@ -86,88 +86,15 @@ describe('comparison utilities', () => {
     })
   })
 
-  describe('deepEqualExcluding', () => {
-    it('指定したキーを除外して比較する', () => {
-      const obj1 = { a: 1, b: 2, c: 3 }
-      const obj2 = { a: 1, b: 2, c: 4 }
-      const obj3 = { a: 1, b: 2, c: 3 }
-
-      expect(deepEqualExcluding(obj1, obj2, ['c'])).toBe(true)
-      expect(deepEqualExcluding(obj1, obj3, ['c'])).toBe(true)
-    })
-
-    it('複数のキーを除外して比較する', () => {
-      const obj1 = { a: 1, b: 2, c: 3, d: 4 }
-      const obj2 = { a: 1, b: 2, c: 5, d: 6 }
-
-      expect(deepEqualExcluding(obj1, obj2, ['c', 'd'])).toBe(true)
-    })
-
-    it('除外キー以外が異なる場合は false を返す', () => {
-      const obj1 = { a: 1, b: 2, c: 3 }
-      const obj2 = { a: 1, b: 3, c: 4 }
-
-      expect(deepEqualExcluding(obj1, obj2, ['c'])).toBe(false)
-    })
-
-    it('除外キーが存在しない場合でも正しく動作する', () => {
-      const obj1 = { a: 1, b: 2 }
-      const obj2 = { a: 1, b: 2 }
-
-      // @ts-expect-error 型が異なる場合は false を返す
-      expect(deepEqualExcluding(obj1, obj2, ['c'])).toBe(true)
-    })
-
-    it('ネストしたオブジェクトでも正しく動作する', () => {
-      const obj1 = { a: { b: 1, c: 2 }, d: 3 }
-      const obj2 = { a: { b: 1, c: 3 }, d: 4 }
-
-      expect(deepEqualExcluding(obj1, obj2, ['d'])).toBe(false) // a の内容が異なる
-      expect(deepEqualExcluding(obj1, obj2, ['a'])).toBe(false) // d の値が異なる
-
-      // 同じ値のオブジェクトでテスト
-      const obj3 = { a: { b: 1, c: 2 }, d: 5 }
-      const obj4 = { a: { b: 1, c: 2 }, d: 6 }
-      expect(deepEqualExcluding(obj3, obj4, ['d'])).toBe(true) // a の内容は同じ
-    })
-  })
-
-  describe('deepEqualKeys', () => {
-    it('指定したキーのみを比較する', () => {
-      const obj1 = { a: 1, b: 2, c: 3 }
-      const obj2 = { a: 1, b: 2, c: 4 }
-
-      expect(deepEqualKeys(obj1, obj2, ['a', 'b'])).toBe(true)
-      expect(deepEqualKeys(obj1, obj2, ['a', 'c'])).toBe(false)
-    })
-
-    it('存在しないキーを指定した場合は false を返す', () => {
-      const obj1 = { a: 1, b: 2 }
-      const obj2 = { a: 1, b: 2 }
-
-      // @ts-expect-error 型が異なる場合は false を返す
-      expect(deepEqualKeys(obj1, obj2, ['a', 'c'])).toBe(false)
-    })
-
-    it('空のキー配列の場合は true を返す', () => {
-      const obj1 = { a: 1, b: 2 }
-      const obj2 = { a: 1, b: 2 }
-
-      expect(deepEqualKeys(obj1, obj2, [])).toBe(true)
-    })
-
-    it('ネストしたオブジェクトでも正しく動作する', () => {
-      const obj1 = { a: { b: 1, c: 2 }, d: 3 }
-      const obj2 = { a: { b: 1, c: 3 }, d: 3 }
-
-      expect(deepEqualKeys(obj1, obj2, ['d'])).toBe(true)
-      expect(deepEqualKeys(obj1, obj2, ['a'])).toBe(false)
-    })
-  })
-
   describe('エッジケース', () => {
     it('空のオブジェクトと空の配列の比較', () => {
       expect(deepEqual({}, [])).toBe(false)
+    })
+
+    it('同じオブジェクトを複数回参照していても、内容で比較する', () => {
+      const shared = { a: 1 }
+      expect(deepEqual([shared, shared], [{ a: 1 }, { a: 1 }])).toBe(true)
+      expect(deepEqual([shared, shared], [{ a: 1 }, { a: 2 }])).toBe(false)
     })
 
     it('undefined プロパティの比較', () => {

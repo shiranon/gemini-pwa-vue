@@ -1,25 +1,18 @@
-/**
- * 全データのバックアップ・復元機能
- */
+/** 全データのバックアップと復元 */
 
-import { useDatabase } from '~/composables/useDatabase'
-import { downloadJson } from '~/lib/file'
-import { useSettingsStore } from '~/stores/settings'
+import { z } from 'zod'
+import { hasChat, replaceAllChats, saveChat } from '~/lib/db/chats'
+import { storedObject } from '~/lib/db/storedJson'
+import { getErrorMessage } from '~/lib/errorMessage'
+import { chatSessionSchema } from '~/lib/importedChat'
 import type { ChatSession } from '~/types/chat'
+import type { DatabaseStats } from '~/types/database'
 import type { AppSettings } from '~/types/settings'
 
-export interface FullBackupData {
-  version: string
-  exportedAt: number
-  application: string
-  data: {
-    chats: ChatSession[]
-    settings: AppSettings
-    stats: {
-      totalChats: number
-      totalMessages: number
-    }
-  }
+export interface ImportOptions {
+  importChats: boolean
+  importSettings: boolean
+  replaceExisting: boolean
 }
 
 export interface ImportResult {
@@ -32,222 +25,105 @@ export interface ImportResult {
   warnings: string[]
 }
 
-function sanitizeSettingsForImport(settings: AppSettings, warnings: string[]): AppSettings {
-  const safe = { ...settings }
-  const credentialKeys = ['apiKey', 'claudeApiKey', 'ollamaApiKey', 'deeplApiKey', 'openaiApiKey'] as const
-  let hasCredentials = false
-  for (const key of credentialKeys) {
-    if (key in safe && safe[key as keyof AppSettings]) {
-      ;(safe as Record<string, unknown>)[key] = ''
-      hasCredentials = true
-    }
-  }
-  if (hasCredentials) {
-    warnings.push('セキュリティのためAPIキーはインポートされませんでした')
-  }
-  return safe
+export interface Backup {
+  chats: ChatSession[]
+  settings?: Partial<AppSettings>
+  warnings: string[]
 }
 
-async function maybeClearExistingChats(database: ReturnType<typeof useDatabase>, replaceExisting: boolean, importChats: boolean, warnings: string[], errors: string[]) {
-  if (!replaceExisting || !importChats) return
+const isApiKey = (key: string) => /apiKey$/i.test(key)
+
+export const buildBackup = (chats: ChatSession[], settings: AppSettings, stats: DatabaseStats) => ({
+  version: '1.0.1',
+  exportedAt: Date.now(),
+  application: 'Gemini Pwa Assistant',
+  data: {
+    chats,
+    settings: Object.fromEntries(Object.entries(settings).map(([key, value]) => [key, isApiKey(key) ? '' : value])),
+    stats,
+  },
+})
+
+const backupSchema = z
+  .object({
+    version: z.unknown().optional(),
+    exportedAt: z.unknown().optional(),
+    data: z.object({
+      chats: z.array(z.unknown()).nullish(),
+      settings: storedObject<Partial<AppSettings>>().optional().catch(undefined),
+    }),
+  })
+  .refine(({ exportedAt }) => Boolean(exportedAt))
+
+/** 今のAPIキーを消さないよう、項目ごと取り除く */
+const removeApiKeys = (settings: Partial<AppSettings>, warnings: string[]): Partial<AppSettings> => {
+  const entries = Object.entries(settings)
+  if (entries.some(([key, value]) => isApiKey(key) && value)) warnings.push('セキュリティのためAPIキーはインポートされませんでした')
+  return Object.fromEntries(entries.filter(([key]) => !isApiKey(key)))
+}
+
+const titleSchema = z.object({ title: z.string().min(1) })
+
+const parseChats = (chats: unknown[], warnings: string[]): ChatSession[] =>
+  chats.flatMap((data) => {
+    const chat = chatSessionSchema.safeParse(data)
+    if (chat.success) return [chat.data]
+    warnings.push(`無効なチャットデータをスキップしました: ${titleSchema.safeParse(data).data?.title ?? '不明'}`)
+    return []
+  })
+
+const parseBackup = (data: unknown): Backup => {
+  const backup = backupSchema.safeParse(data)
+  if (!backup.success) throw new Error('無効なバックアップファイルです')
+  const { version, data: contents } = backup.data
+  const warnings = version ? [] : ['バックアップデータのバージョン情報がありません']
+  return {
+    settings: contents.settings && removeApiKeys(contents.settings, warnings),
+    chats: parseChats(contents.chats ?? [], warnings),
+    warnings,
+  }
+}
+
+export const readBackupFile = async (file: File): Promise<Backup> => {
+  const text = await file.text()
+  let data: unknown
   try {
-    await database.clearAllChats()
-    warnings.push('既存のチャットデータを削除しました')
-  } catch (err) {
-    errors.push('既存データの削除に失敗しました: ' + (err instanceof Error ? err.message : String(err)))
+    data = JSON.parse(text)
+  } catch (error) {
+    throw new Error(`バックアップファイルの読み込みに失敗しました: ${getErrorMessage(error)}`, { cause: error })
   }
+  return parseBackup(data)
 }
 
-async function importChatsData(database: ReturnType<typeof useDatabase>, chats: ChatSession[], replaceExisting: boolean, result: ImportResult) {
+const addNewChats = async (chats: ChatSession[], result: ImportResult) => {
   for (const chat of chats) {
-    if (!replaceExisting) {
-      const existingChat = await database.getChat(chat.id)
-      if (existingChat) {
-        result.warnings.push(`チャット「${chat.title}」は既に存在するためスキップしました`)
-        continue
-      }
-    }
-
-    if (!chat.id || !chat.title || !Array.isArray(chat.messages)) {
-      result.warnings.push(`無効なチャットデータをスキップしました: ${chat.title || '不明'}`)
+    if (await hasChat(chat.id)) {
+      result.warnings.push(`チャット「${chat.title}」は既に存在するためスキップしました`)
       continue
     }
-
-    await database.saveChat(chat)
-    result.imported.chats++
-  }
-}
-
-/**
- * 全データをエクスポート
- */
-export const exportFullData = async (): Promise<FullBackupData> => {
-  const database = useDatabase()
-  const settingsStore = useSettingsStore()
-
-  const chats = await database.getChats({ limit: 10000 })
-
-  await database.refreshStats()
-  const stats = database.stats.value
-
-  const exportedSettings = { ...settingsStore.exportSettings() }
-  const credentialKeys = ['apiKey', 'claudeApiKey', 'ollamaApiKey', 'deeplApiKey', 'openaiApiKey'] as const
-  for (const key of credentialKeys) {
-    if (key in exportedSettings) {
-      ;(exportedSettings as Record<string, unknown>)[key] = ''
-    }
-  }
-
-  const backupData: FullBackupData = {
-    version: '1.0.1',
-    exportedAt: Date.now(),
-    application: 'Gemini Pwa Assistant',
-    data: {
-      chats,
-      settings: exportedSettings,
-      stats: stats || { totalChats: 0, totalMessages: 0 },
-    },
-  }
-
-  return backupData
-}
-
-/**
- * 全データをインポート
- */
-export const importFullData = async (
-  backupData: FullBackupData,
-  options: {
-    replaceExisting?: boolean
-    importChats?: boolean
-    importSettings?: boolean
-  } = {}
-): Promise<ImportResult> => {
-  const { replaceExisting = false, importChats = true, importSettings = true } = options
-
-  const result: ImportResult = {
-    success: true,
-    imported: {
-      chats: 0,
-      settings: false,
-    },
-    errors: [],
-    warnings: [],
-  }
-
-  try {
-    if (!backupData.version) {
-      result.warnings.push('バックアップデータのバージョン情報がありません')
-    }
-    if (!backupData.data) {
-      result.errors.push('無効なバックアップデータです')
+    try {
+      await saveChat(chat)
+      result.imported.chats++
+    } catch (error) {
       result.success = false
-      return result
+      result.errors.push(`チャット「${chat.title}」の保存に失敗しました: ${getErrorMessage(error)}`)
     }
-
-    const database = useDatabase()
-    const settingsStore = useSettingsStore()
-
-    await maybeClearExistingChats(database, replaceExisting, importChats, result.warnings, result.errors)
-
-    if (importChats && backupData.data.chats) {
-      try {
-        await importChatsData(database, backupData.data.chats, replaceExisting, result)
-      } catch (err) {
-        result.errors.push('チャットデータのインポートに失敗しました: ' + (err instanceof Error ? err.message : String(err)))
-        result.success = false
-      }
-    }
-
-    if (importSettings && backupData.data.settings) {
-      try {
-        const safeSettings = sanitizeSettingsForImport(backupData.data.settings, result.warnings)
-        settingsStore.importSettings(safeSettings)
-        result.imported.settings = true
-      } catch (err) {
-        result.errors.push('設定のインポートに失敗しました: ' + (err instanceof Error ? err.message : String(err)))
-      }
-    }
-
-    if (importChats) {
-      await database.refreshStats()
-    }
-  } catch (err) {
-    result.errors.push('インポート処理中にエラーが発生しました: ' + (err instanceof Error ? err.message : String(err)))
-    result.success = false
   }
-
-  return result
 }
 
-/**
- * バックアップデータを検証
- */
-export const validateBackupData = (data: unknown): data is FullBackupData => {
-  if (!data || typeof data !== 'object') {
-    return false
-  }
-
-  const backup = data as Partial<FullBackupData>
-
-  // 必須フィールドの確認
-  if (!backup.exportedAt || !backup.data) {
-    return false
-  }
-
-  // データ構造の確認
-  const backupData = backup.data
-  if (!backupData || typeof backupData !== 'object') {
-    return false
-  }
-
-  // チャットデータの確認
-  if (backupData.chats && !Array.isArray(backupData.chats)) {
-    return false
-  }
-
-  return true
+const replaceChats = async (chats: ChatSession[], result: ImportResult) => {
+  // 取り込めるチャットがないファイルで、今あるチャットを消さない
+  if (chats.length === 0) return
+  await replaceAllChats(chats)
+  result.warnings.push('既存のチャットデータを削除しました')
+  result.imported.chats = chats.length
 }
 
-/**
- * ファイルからバックアップデータを読み込み
- */
-export const loadBackupFromFile = (file: File): Promise<FullBackupData> => {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-
-    reader.onload = (e) => {
-      try {
-        const content = e.target?.result as string
-        const data = JSON.parse(content)
-
-        if (!validateBackupData(data)) {
-          reject(new Error('無効なバックアップファイルです'))
-          return
-        }
-
-        resolve(data)
-      } catch (err) {
-        reject(new Error('バックアップファイルの読み込みに失敗しました: ' + (err instanceof Error ? err.message : String(err))))
-      }
-    }
-
-    reader.onerror = () => {
-      reject(new Error('ファイルの読み込みに失敗しました'))
-    }
-
-    reader.readAsText(file)
-  })
-}
-
-/**
- * バックアップデータをファイルとしてダウンロード
- */
-export const downloadBackup = async (filename?: string) => {
+export const importBackupChats = async (chats: ChatSession[], replaceExisting: boolean, result: ImportResult): Promise<void> => {
   try {
-    const backupData = await exportFullData()
-    downloadJson(backupData, filename || `gemini-pwa-backup-${new Date().toISOString().slice(0, 10)}.json`)
-  } catch (err) {
-    throw new Error('バックアップのダウンロードに失敗しました: ' + (err instanceof Error ? err.message : String(err)), { cause: err })
+    await (replaceExisting ? replaceChats : addNewChats)(chats, result)
+  } catch (error) {
+    result.success = false
+    result.errors.push(`チャットデータのインポートに失敗しました: ${getErrorMessage(error)}`)
   }
 }
