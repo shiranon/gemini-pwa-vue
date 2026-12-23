@@ -59,6 +59,39 @@ vueTester.run('no-emit-relay', plugin.rules['no-emit-relay'], {
   ],
 })
 
+tsTester.run('fetch-needs-signal', plugin.rules['fetch-needs-signal'], {
+  valid: ['fetch(url, { signal: AbortSignal.timeout(1000) })', 'fetch(url, { signal })', 'fetch(url, options)', 'fetch(url, { ...options })', 'fetch(dataUrl)', 'client.fetch(url)'],
+  invalid: [
+    { code: 'fetch(url)', errors: [{ messageId: 'missing' }] },
+    { code: "fetch(url, { method: 'POST' })", errors: [{ messageId: 'missing' }] },
+  ],
+})
+
+tsTester.run('validate-external-data', plugin.rules['validate-external-data'], {
+  valid: ['schema.parse(JSON.parse(text))', 'const data = JSON.parse(text) as unknown', 'const data = (await response.json()) as unknown', 'const name = value as string'],
+  invalid: [
+    { code: 'const data = JSON.parse(text) as Data', errors: [{ messageId: 'unchecked' }] },
+    { code: 'const data = (await response.json()) as Data', errors: [{ messageId: 'unchecked' }] },
+    { code: 'const body = (await readBody(event)) as Body', errors: [{ messageId: 'unchecked' }] },
+  ],
+})
+
+const typedTester = new RuleTester({
+  languageOptions: { parser: tsParser, parserOptions: { projectService: { allowDefaultProject: ['*.ts'] }, tsconfigRootDir: import.meta.dir } },
+})
+const settings = 'declare const logger: { info: (...args: unknown[]) => void }; declare const settings: { apiKey: string; model: string }; declare const list: { claudeApiKey?: string }[];'
+
+typedTester.run('no-secret-logging', plugin.rules['no-secret-logging'], {
+  valid: [`${settings} logger.info('送信', { model: settings.model })`, `${settings} logger.info('送信', { hasKey: settings.apiKey.length > 0 })`, `${settings} save(settings)`],
+  invalid: [
+    { code: `${settings} logger.info('送信', settings)`, errors: [{ messageId: 'secret', data: { name: 'apiKey' } }] },
+    { code: `${settings} logger.info('送信', { settings })`, errors: [{ messageId: 'secret' }] },
+    { code: `${settings} logger.info('送信', { ...settings })`, errors: [{ messageId: 'secret' }] },
+    { code: `${settings} console.log(settings.apiKey)`, errors: [{ messageId: 'secret' }] },
+    { code: `${settings} logger.info('送信', list[0])`, errors: [{ messageId: 'secret', data: { name: 'claudeApiKey' } }] },
+  ],
+})
+
 tsTester.run('test-imports-source', plugin.rules['test-imports-source'], {
   valid: ["import { sum } from '~/lib/calc'", "import { sum } from '../../app/lib/calc'", "const { sum } = await import('~/lib/calc')"],
   invalid: [

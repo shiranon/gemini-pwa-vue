@@ -63,6 +63,7 @@
     "@types/jszip": "3.4.1",
     "@types/node": "26.0.0",
     "@types/web": "0.0.356",
+    "@typescript-eslint/eslint-plugin": "8.70.0",
     "@typescript-eslint/parser": "8.70.0",
     "@typescript/native-preview": "7.0.0-dev.20251114.1",
     "bun-types": "1.4.2",

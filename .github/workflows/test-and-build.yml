@@ -43,7 +43,7 @@ jobs:
         run: bun run typecheck
 
       - name: Run tests
-        run: TZ=Asia/Tokyo NODE_ENV=test bun test
+        run: NODE_ENV=test bun run test
         env:
           CI: true
 

@@ -283,7 +283,7 @@ const settingsFormSchemaTyped = toTypedSchema(settingsFormSchema)
 
 // フォーム送信ハンドラー
 const onSubmit = async (values: SettingsFormData) => {
-  logger.info('設定フォームを送信:', values)
+  logger.info('設定フォームを送信しました', { component: 'settings' })
   await saveSettings()
 }
 
@@ -445,6 +445,6 @@ onMounted(async () => {
   // 初期化後にlocalSettingsを同期
   syncLocalSettings()
 
-  logger.info('設定ページを初期化。ローカル設定:', { component: 'settings' }, localSettings.value)
+  logger.info('設定ページを初期化しました', { component: 'settings' })
 })
 </script>

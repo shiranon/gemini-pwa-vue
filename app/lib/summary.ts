@@ -17,7 +17,7 @@ export async function summarizeChatHistory(messages: Array<{ role: string; conte
     return ''
   }
 
-  logger.info('要約処理を実行', { messageCount: messages.length, options })
+  logger.info('要約処理を実行', { component: 'summary', messageCount: messages.length, model })
 
   const api = useGeminiApi()
   const client = api.createGeminiClient(apiKey)

@@ -8,7 +8,6 @@
   "devDependencies: package.json: @typescript/native-preview",
   "devDependencies: package.json: jscpd",
   "devDependencies: package.json: vite-plugin-pwa",
-  "exports: app/composables/useDatabase.ts: useBackup",
   "exports: app/function-calling/defaults.ts: allFunctionToolNames",
   "exports: app/function-calling/selection.ts: getOrderedFunctionToolNames",
   "exports: app/lib/apiCommon.ts: validateFunctionCallResults",

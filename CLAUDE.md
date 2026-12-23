@@ -83,13 +83,14 @@ Existing violations are recorded as baselines; only **new** violations fail.
 
 | Tool | Detects | Baseline |
 | --- | --- | --- |
-| ESLint | complexity, file/function size, import cycles, layer violations, Vue style | `eslint-suppressions.json` |
-| `eslint-rules/` (custom) | prop drilling, event relays, tests that never import app code | `eslint-suppressions.json` |
+| ESLint | complexity, file/function size, import cycles, layer violations, type escape hatches, unhandled promises, Vue style | `eslint-suppressions.json` |
+| `eslint-rules/` (custom) | prop drilling, event relays, secrets passed to logs, unvalidated external data, `fetch` without `signal`, tests that never import app code | `eslint-suppressions.json` |
 | knip | unused files / exports / dependencies | `quality/unused-baseline.json` |
 | jscpd | duplicated and structurally similar code | `quality/jscpd-baseline.json` |
 
 - After fixing existing violations, run `bun run quality:update` and commit the smaller baselines.
 - Do NOT grow a baseline (`--suppress-all`, `quality:update` with new violations) to make a check pass. Fix the code instead.
+- `tests/known-bugs/` records reproduced but unfixed bugs with `it.failing`. When you fix one, change it to `it` and move it next to the feature's tests.
 - Allowed dependency direction: `pages/components → stores/composables → lib → types`.
 
 ## Component Migration Pattern

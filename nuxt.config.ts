@@ -56,6 +56,9 @@ export default defineNuxtConfig({
       include: ['../types/**/*', '../tests/**/*', '../scripts/**/*'],
       exclude: ['service-worker'],
       compilerOptions: {
+        noImplicitReturns: true,
+        noFallthroughCasesInSwitch: true,
+        allowUnreachableCode: false,
         types: ['bun-types', 'web'],
       },
     },

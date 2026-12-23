@@ -14,7 +14,7 @@ export async function proofreadText(text: string, options: ProofreadOptions): Pr
   const trimmed = text?.trim() || ''
   if (!trimmed) return ''
 
-  logger.info('校正処理を実行', { text, options })
+  logger.info('校正処理を実行', { component: 'proofreader', textLength: trimmed.length, model })
 
   const api = useGeminiApi()
   const client = api.createGeminiClient(apiKey)

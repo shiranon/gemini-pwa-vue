@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * プロジェクト固有のESLintルール。
- * 既製ルールでは検知できない「バケツリレー」と「実コードを検証していないテスト」を対象にする。
+ * 既製ルールでは検知できない「バケツリレー」「通信まわりの不備」「実コードを検証していないテスト」を対象にする。
  */
 
 /** @typedef {import('eslint').Rule.RuleModule} RuleModule */
@@ -186,6 +186,106 @@ const noEmitRelay = {
 }
 
 /** @type {RuleModule} */
+const fetchNeedsSignal = {
+  meta: {
+    type: 'problem',
+    docs: { description: 'タイムアウトや中断の手段がない fetch を禁止する' },
+    messages: { missing: 'fetch に signal を渡してください。応答がない場合に待ち続けます (例: AbortSignal.timeout(ms))。' },
+    schema: [],
+  },
+  create(context) {
+    return {
+      "CallExpression[callee.type='Identifier'][callee.name='fetch']"(/** @type {any} */ node) {
+        const [url, options] = node.arguments
+        // data: URL の変換は通信しないため対象外
+        if (/dataUrl/i.test(keyName(url) ?? '')) return
+        // 変数で渡された場合は中身を追えないため報告しない
+        if (options && options.type !== 'ObjectExpression') return
+        const properties = options?.properties ?? []
+        const hasSignal = properties.some((/** @type {any} */ property) => property.type === 'SpreadElement' || keyName(property.key) === 'signal')
+        if (!hasSignal) context.report({ node, messageId: 'missing' })
+      },
+    }
+  },
+}
+
+const EXTERNAL_DATA_SOURCES = new Set(['JSON.parse', 'json', 'readBody'])
+
+/** @type {RuleModule} */
+const validateExternalData = {
+  meta: {
+    type: 'problem',
+    docs: { description: '外部から来たデータを検証せず、型アサーションで信用することを禁止する' },
+    messages: { unchecked: '外部から来たデータを `as` で決めつけず、zod などで検証してください。形が違っても型エラーになりません。' },
+    schema: [],
+  },
+  create(context) {
+    return {
+      TSAsExpression(/** @type {any} */ node) {
+        // `as unknown` は検証前の値を安全に扱う書き方なので許可する
+        if (node.typeAnnotation.type === 'TSUnknownKeyword') return
+        const value = node.expression.type === 'AwaitExpression' ? node.expression.argument : node.expression
+        if (value.type !== 'CallExpression') return
+        const { callee } = value
+        const method = callee.type === 'MemberExpression' ? keyName(callee.property) : callee.name
+        const name = callee.object?.name === 'JSON' ? `JSON.${method}` : method
+        if (EXTERNAL_DATA_SOURCES.has(name)) context.report({ node, messageId: 'unchecked' })
+      },
+    }
+  },
+}
+
+const SECRET_NAME = /(?:api_?key|secret|password|access_?token|refresh_?token)$/i
+const LOG_METHODS = new Set(['debug', 'info', 'warn', 'error', 'log', 'devOnly', 'testOnly'])
+
+/** @type {RuleModule} */
+const noSecretLogging = {
+  meta: {
+    type: 'problem',
+    docs: { description: 'APIキーなどの秘密情報を含む値をログに渡すことを禁止する (型情報を使用)' },
+    messages: { secret: "ログに渡している値に秘密情報 '{{name}}' が含まれています。必要な項目だけを渡してください。" },
+    schema: [],
+  },
+  create(context) {
+    const services = context.sourceCode.parserServices
+    if (!services?.program) return {}
+    const checker = services.program.getTypeChecker()
+
+    /**
+     * @param {any} node
+     * @returns {string | undefined} 含まれている秘密情報の名前
+     */
+    const findSecret = (node) => {
+      if (node.type === 'ObjectExpression') {
+        for (const property of node.properties) {
+          const found = property.type === 'SpreadElement' ? findSecret(property.argument) : findSecret(property.value)
+          if (found) return found
+        }
+        return undefined
+      }
+      const type = checker.getNonNullableType(services.getTypeAtLocation(node))
+      const own = node.type === 'MemberExpression' ? keyName(node.property) : node.type === 'Identifier' ? node.name : null
+      const isText = checker.typeToString(type) === 'string'
+      if (own && isText) return SECRET_NAME.test(own) ? own : undefined
+      if (isText || type.getCallSignatures().length > 0) return undefined
+      const types = type.isUnion() ? type.types : [type]
+      return types.flatMap((/** @type {any} */ member) => member.getProperties().map((/** @type {any} */ property) => property.name)).find((/** @type {string} */ name) => SECRET_NAME.test(name))
+    }
+
+    return {
+      CallExpression(/** @type {any} */ node) {
+        const { callee } = node
+        if (callee.type !== 'MemberExpression' || !['logger', 'console'].includes(callee.object.name) || !LOG_METHODS.has(keyName(callee.property) ?? '')) return
+        for (const argument of node.arguments) {
+          const name = argument.type === 'SpreadElement' ? undefined : findSecret(argument)
+          if (name) context.report({ node: argument, messageId: 'secret', data: { name } })
+        }
+      },
+    }
+  },
+}
+
+/** @type {RuleModule} */
 const testImportsSource = {
   meta: {
     type: 'problem',
@@ -223,6 +323,9 @@ export default {
   rules: {
     'no-prop-drilling': noPropDrilling,
     'no-emit-relay': noEmitRelay,
+    'fetch-needs-signal': fetchNeedsSignal,
+    'validate-external-data': validateExternalData,
+    'no-secret-logging': noSecretLogging,
     'test-imports-source': testImportsSource,
   },
 }
