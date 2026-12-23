@@ -33,6 +33,8 @@ describe('toApiError', () => {
     [new Error('Something went wrong'), 'Something went wrong'],
     ['string error', 'string error'],
     [{ message: 'object error' }, 'object error'],
+    [new Error('{"error":{"code":503,"message":"The \\"model\\" is overloaded.","status":"UNAVAILABLE"}}'), 'The "model" is overloaded.'],
+    [new Error('529 {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}'), 'Overloaded'],
     [null, '不明なエラーが発生しました'],
     [undefined, '不明なエラーが発生しました'],
     [42, '不明なエラーが発生しました'],

@@ -43,9 +43,14 @@ const findStatus = (error: unknown): number | undefined =>
     .map((cause) => readProperty(cause, 'status'))
     .find((status) => typeof status === 'number')
 
+/** SDKのメッセージは、応答のJSONをそのまま含むことがある。その中の説明文 */
+const JSON_MESSAGE = /"message":\s*("(?:[^"\\\p{Cc}]|\\(?:["\\/bfnrt]|u[\da-f]{4}))*")/iu
+
 const findMessage = (error: unknown): string => {
   const message = typeof error === 'string' ? error : readProperty(error, 'message')
-  return typeof message === 'string' && message ? message : '不明なエラーが発生しました'
+  if (typeof message !== 'string' || !message) return '不明なエラーが発生しました'
+  const quoted = JSON_MESSAGE.exec(message)?.[1]
+  return quoted ? String(JSON.parse(quoted)) : message
 }
 
 const isRetriable = (status: number | undefined, message: string): boolean => {
