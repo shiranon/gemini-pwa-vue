@@ -1,6 +1,6 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 import tailwindcss from '@tailwindcss/vite'
-import type { NitroConfig } from 'nitropack'
+import type { NuxtConfig } from 'nuxt/schema'
 
 export default defineNuxtConfig({
   srcDir: 'app',
@@ -28,9 +28,6 @@ export default defineNuxtConfig({
       },
     },
   },
-  future: {
-    compatibilityVersion: 4,
-  },
   compatibilityDate: '2025-09-16',
 
   nitro: {
@@ -51,10 +48,12 @@ export default defineNuxtConfig({
         'Referrer-Policy': 'strict-origin-when-cross-origin',
       },
     },
-  } as NitroConfig,
+  } as NuxtConfig['nitro'],
 
   typescript: {
     tsConfig: {
+      // Nuxt 4 のデフォルト対象に含まれないディレクトリも型検査する
+      include: ['../types/**/*', '../tests/**/*', '../scripts/**/*'],
       exclude: ['service-worker'],
       compilerOptions: {
         types: ['bun-types', 'web'],
